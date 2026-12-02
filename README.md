@@ -44,11 +44,13 @@ a screenshot or text.
 
 | Action | How |
 | --- | --- |
+| Select several | Drag on an empty part of the canvas to draw a box (selects what is fully inside), **Shift**-click to add or remove, `⌘A` for all; then move, nudge, copy, delete or reorder them together |
 | Move / resize | Drag, or drag the handles. Snaps to margins, centres and other elements (hold **Alt** to disable). Media keep their aspect ratio on corners (**Shift** toggles) |
 | Nudge | Arrow keys (1 px), **Shift** + arrows (10 px) |
 | Duplicate / copy / paste / delete | `⌘D`, `⌘C` / `⌘V` (also across slides and decks), `Delete` |
 | Undo / redo | `⌘Z` / `⇧⌘Z` |
-| Edit text | Double-click (or `Enter`); `Esc` or click outside to finish; `Tab` indents lists |
+| Edit text | Double-click (selects the word under the pointer) or `Enter`; `Esc` or click outside to finish; `Tab` indents lists |
+| Copy text | Copied text keeps its colour, font and size when pasted into another box (or from another app); into titles it pastes as plain text |
 
 The right panel holds the selected element, the deck (footer, page title), the current slide and a
 shortcut list; click a header to fold a section. For text boxes it sets font size, alignment, style

@@ -194,6 +194,10 @@ html[lang="en"] .stage [data-field]:empty::before { content: "(empty)"; }
 .handle.sw { left: 0; top: 100%; cursor: nesw-resize; }
 .handle.w  { left: 0; top: 50%; cursor: ew-resize; }
 
+.marquee {
+  position: absolute; z-index: 30; pointer-events: none;
+  border: 1px solid var(--ui-accent); background: rgba(43, 160, 176, .12);
+}
 .guide { position: absolute; z-index: 20; background: #E8417A; pointer-events: none; }
 .guide.v { top: 0; bottom: 0; width: calc(1px * var(--inv)); }
 .guide.h { left: 0; right: 0; height: calc(1px * var(--inv)); }

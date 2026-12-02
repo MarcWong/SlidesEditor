@@ -10,7 +10,11 @@
   let Store;   // set at boot: the server's data/ folder or this browser's storage (store.js)
 
   const stage = $('#stage'), area = $('#canvasArea'), thumbs = $('#thumbs'), panel = $('#panel');
-  let deck, cur = 0, selId = null, scale = 1, slidesDom = [];
+  let deck, cur = 0, scale = 1, slidesDom = [];
+  // Selected elements of the current slide; selId is set only when exactly one is selected
+  let selIds = [], selId = null;
+  const setSel = ids => { selIds = ids; selId = ids.length === 1 ? ids[0] : null; };
+  const selectedEls = () => selIds.map(findEl).filter(Boolean);
   let undoStack = [], redoStack = [];
 
   /* ================= Helpers ================= */
@@ -104,7 +108,7 @@
   /* ================= Rendering ================= */
   function refresh() {
     cur = clamp(cur, 0, deck.slides.length - 1);
-    if (selId && !findEl(selId)) selId = null;
+    setSel(selIds.filter(id => findEl(id)));
     const root = document.createElement('div');
     root.className = 'deck';
     root.setAttribute('data-manual', '');
@@ -187,25 +191,25 @@
       n.classList.remove('selected');
       n.querySelectorAll('.handle').forEach(h => h.remove());
     });
-    const n = selId && elNode(selId);
+    selIds.forEach(id => { const m = elNode(id); if (m) m.classList.add('selected'); });
+    const n = selId && elNode(selId);      // resize handles only for a single element
     if (!n) return;
-    n.classList.add('selected');
     for (const d of ['nw', 'n', 'ne', 'e', 'se', 's', 'sw', 'w']) {
       const h = document.createElement('div');
       h.className = 'handle ' + d; h.dataset.dir = d;
       n.appendChild(h);
     }
   }
-  function select(id) {
-    selId = id;
+  function select(ids) {
+    setSel(ids == null ? [] : [].concat(ids));
     markSelection(); renderPanel(); updateToolbar();
   }
 
   /* ================= Snapping ================= */
-  function snapLines(exceptId) {
+  function snapLines(except) {
     const xs = [0, 100, W / 2, W - 100, W], ys = [0, HEADER, (HEADER + FOOT) / 2, H / 2, FOOT, H];
     for (const o of curSlide().elements || []) {
-      if (o.id === exceptId) continue;
+      if (except.includes(o.id)) continue;
       xs.push(o.x, o.x + o.w / 2, o.x + o.w);
       ys.push(o.y, o.y + o.h / 2, o.y + o.h);
     }
@@ -228,37 +232,68 @@
   const clearGuides = () => $$('.guide', stage).forEach(g => g.remove());
 
   /* ================= Drag / resize ================= */
-  function startDrag(e, id) {
-    const el = findEl(id), node = elNode(id);
-    const sx = e.clientX, sy = e.clientY, ox = el.x, oy = el.y;
-    const lines = snapLines(id);
-    let moved = false, nx = ox, ny = oy;
+  // Move the selected elements together, snapping their bounding box.
+  // A click without movement on one of several selected elements selects just that one.
+  function startDrag(e, clicked) {
+    const els = selectedEls(), nodes = els.map(el => elNode(el.id));
+    const box = bounds(els);
+    const sx = e.clientX, sy = e.clientY;
+    const lines = snapLines(selIds);
+    let moved = false, dx = 0, dy = 0;
     const move = ev => {
-      const dx = (ev.clientX - sx) / scale, dy = (ev.clientY - sy) / scale;
-      if (!moved && Math.hypot(dx, dy) * scale < 3) return;
+      const mx = (ev.clientX - sx) / scale, my = (ev.clientY - sy) / scale;
+      if (!moved && Math.hypot(mx, my) * scale < 3) return;
       moved = true;
-      nx = ox + dx; ny = oy + dy;
-      let gx = null, gy = null;
+      let nx = box.x + mx, ny = box.y + my, gx = null, gy = null;
       if (!ev.altKey) {
-        [nx, gx] = snapAxis(nx, el.w, lines.xs, [0, el.w / 2, el.w]);
-        [ny, gy] = snapAxis(ny, el.h, lines.ys, [0, el.h / 2, el.h]);
+        [nx, gx] = snapAxis(nx, box.w, lines.xs, [0, box.w / 2, box.w]);
+        [ny, gy] = snapAxis(ny, box.h, lines.ys, [0, box.h / 2, box.h]);
       }
-      nx = Math.round(nx); ny = Math.round(ny);
+      dx = Math.round(nx - box.x); dy = Math.round(ny - box.y);
       showGuides(gx, gy);
-      node.style.left = nx + 'px'; node.style.top = ny + 'px';
-      updateGeomInputs(nx, ny, el.w, el.h);
+      els.forEach((el, i) => { nodes[i].style.left = el.x + dx + 'px'; nodes[i].style.top = el.y + dy + 'px'; });
+      if (els.length === 1) updateGeomInputs(els[0].x + dx, els[0].y + dy, els[0].w, els[0].h);
     };
     trackPointer(move, () => {
       clearGuides();
-      if (moved) change(() => { el.x = nx; el.y = ny; });
+      if (moved) { if (dx || dy) change(() => els.forEach(el => { el.x += dx; el.y += dy; })); }
+      else if (clicked && selIds.length > 1) select(clicked);
     });
+  }
+  function bounds(els) {
+    const x = Math.min(...els.map(e => e.x)), y = Math.min(...els.map(e => e.y));
+    return { x, y, w: Math.max(...els.map(e => e.x + e.w)) - x, h: Math.max(...els.map(e => e.y + e.h)) - y };
+  }
+
+  // Drag on an empty part of the canvas to draw a selection box; elements fully
+  // inside it are selected (Shift / ⌘ adds them to the current selection)
+  function startMarquee(e) {
+    const keep = e.shiftKey || e.metaKey || e.ctrlKey ? selIds.slice() : [];
+    const a = area.getBoundingClientRect(), st = stage.getBoundingClientRect();
+    const box = document.createElement('div');
+    box.className = 'marquee';
+    let shown = false;
+    const move = ev => {
+      const x1 = Math.min(e.clientX, ev.clientX), y1 = Math.min(e.clientY, ev.clientY);
+      const x2 = Math.max(e.clientX, ev.clientX), y2 = Math.max(e.clientY, ev.clientY);
+      if (!shown && Math.hypot(x2 - x1, y2 - y1) < 4) return;
+      if (!shown) { area.appendChild(box); shown = true; }
+      Object.assign(box.style, { left: x1 - a.left + 'px', top: y1 - a.top + 'px', width: x2 - x1 + 'px', height: y2 - y1 + 'px' });
+      // the same rectangle in slide coordinates
+      const r = { x1: (x1 - st.left) / scale, y1: (y1 - st.top) / scale, x2: (x2 - st.left) / scale, y2: (y2 - st.top) / scale };
+      const inside = (curSlide().elements || [])
+        .filter(o => o.x >= r.x1 && o.y >= r.y1 && o.x + o.w <= r.x2 && o.y + o.h <= r.y2).map(o => o.id);
+      select([...new Set([...keep, ...inside])]);
+    };
+    if (!keep.length && selIds.length) select(null);
+    trackPointer(move, () => box.remove());
   }
 
   function startResize(e, id, dir) {
     const el = findEl(id), node = elNode(id);
     const sx = e.clientX, sy = e.clientY;
     const o = { x: el.x, y: el.y, w: el.w, h: el.h }, ratio = o.w / o.h;
-    const lines = snapLines(id);
+    const lines = snapLines([id]);
     let g = { ...o };
     const move = ev => {
       const dx = (ev.clientX - sx) / scale, dy = (ev.clientY - sy) / scale;
@@ -301,12 +336,23 @@
       const id = n.dataset.id;
       const a = document.activeElement;
       if (a && stage.contains(a) && a.isContentEditable) a.blur();   // may re-render
-      if (selId !== id) select(id);
-      if (handle) startResize(e, id, handle.dataset.dir);
-      else startDrag(e, id);
-      return;
+      if (handle) return startResize(e, id, handle.dataset.dir);
+      if (e.shiftKey || e.metaKey || e.ctrlKey) {               // add to / remove from the selection
+        select(selIds.includes(id) ? selIds.filter(x => x !== id) : [...selIds, id]);
+        if (selIds.includes(id)) startDrag(e);
+        return;
+      }
+      if (!selIds.includes(id)) select(id);
+      startDrag(e, id);
     }
-    if (!e.target.closest('[data-field]') && selId) select(null);
+  });
+  // Pointer down on empty canvas (on the slide or around it) starts a selection box
+  area.addEventListener('pointerdown', e => {
+    if (e.button !== 0 || e.target.closest('.el, [data-field], .canvas-note')) return;
+    const a = document.activeElement;
+    if (a && a !== document.body) a.blur();     // commit a text box, title or panel field first
+    e.preventDefault();
+    startMarquee(e);
   });
 
   /* ================= In-place text editing ================= */
@@ -321,11 +367,35 @@
     inner.dataset.orig = inner.innerHTML;
     inner.focus();
     const sel = getSelection();
-    const r = ev && document.caretRangeFromPoint && document.caretRangeFromPoint(ev.clientX, ev.clientY);
+    const r = ev && caretAt(ev.clientX, ev.clientY);
     sel.removeAllRanges();
-    if (r && inner.contains(r.startContainer)) sel.addRange(r);
+    if (r && inner.contains(r.startContainer)) sel.addRange(wordAt(r));
     else { const all = document.createRange(); all.selectNodeContents(inner); sel.addRange(all); }
     updateToolbar();
+  }
+  function caretAt(x, y) {
+    if (document.caretRangeFromPoint) return document.caretRangeFromPoint(x, y);
+    const p = document.caretPositionFromPoint && document.caretPositionFromPoint(x, y);
+    if (!p) return null;
+    const r = document.createRange();
+    r.setStart(p.offsetNode, p.offset);
+    return r;
+  }
+  // The word around a caret (Intl.Segmenter also splits Chinese into words)
+  function wordAt(caret) {
+    const node = caret.startContainer, i = caret.startOffset;
+    if (node.nodeType !== 3 || !window.Intl || !Intl.Segmenter) return caret;
+    const lang = /[\u4e00-\u9fff]/.test(node.data) ? 'zh' : undefined;
+    for (const seg of new Intl.Segmenter(lang, { granularity: 'word' }).segment(node.data)) {
+      const end = seg.index + seg.segment.length;
+      if (i < end || end === node.data.length) {
+        if (!seg.isWordLike) return caret;
+        const r = document.createRange();
+        r.setStart(node, seg.index); r.setEnd(node, end);
+        return r;
+      }
+    }
+    return caret;
   }
   // Section / subsection / outline pages are generated by the runtime, so their
   // text gets edit hooks here. data-plain fields store text, not HTML.
@@ -375,7 +445,7 @@
 
   stage.addEventListener('dblclick', e => {
     const n = e.target.closest('.el');
-    if (!n) return;
+    if (!n || n.classList.contains('editing')) return;   // while editing, the browser selects the word
     if (n.classList.contains('el-text')) startEdit(n.dataset.id, e);
     else replaceMedia();
   });
@@ -409,7 +479,7 @@
     const s = curSlide();
     // cascade if something already sits at the same spot
     while (s.elements.some(o => o.x === el.x && o.y === el.y)) { el.x += 30; el.y += 30; }
-    change(() => { s.elements.push(el); selId = el.id; });
+    change(() => { s.elements.push(el); setSel([el.id]); });
   }
   function addText(html) {
     addElement(R.textEl({ x: 400, y: 380, w: 800, h: 140, valign: 'top', html: html || '<p>New text</p>' }));
@@ -488,20 +558,26 @@
 
   function deleteEl() {
     const s = curSlide();
-    change(() => { s.elements = s.elements.filter(e => e.id !== selId); selId = null; });
+    change(() => { s.elements = s.elements.filter(e => !selIds.includes(e.id)); setSel([]); });
   }
-  function duplicateEl(src) {
-    const el = { ...JSON.parse(JSON.stringify(src)), id: R.uid(), x: src.x + 30, y: src.y + 30 };
-    if (canHoldElements()) change(() => { curSlide().elements.push(el); selId = el.id; });
+  // Copies of elements (from this slide or the clipboard), offset and selected
+  function duplicateEls(list) {
+    if (!canHoldElements()) return;
+    const copies = list.map(src => ({ ...JSON.parse(JSON.stringify(src)), id: R.uid(), x: src.x + 30, y: src.y + 30 }));
+    change(() => { curSlide().elements.push(...copies); setSel(copies.map(c => c.id)); });
   }
+  // Layer order of the selected elements; several move together and keep their order
   function reorderEl(where) {
-    const s = curSlide(), i = s.elements.findIndex(e => e.id === selId);
+    const s = curSlide(), on = e => selIds.includes(e.id);
     change(() => {
-      const [el] = s.elements.splice(i, 1);
-      if (where === 'front') s.elements.push(el);
-      else if (where === 'back') s.elements.unshift(el);
-      else if (where === 'up') s.elements.splice(Math.min(s.elements.length, i + 1), 0, el);
-      else s.elements.splice(Math.max(0, i - 1), 0, el);
+      const els = s.elements;
+      if (where === 'front') s.elements = [...els.filter(e => !on(e)), ...els.filter(on)];
+      else if (where === 'back') s.elements = [...els.filter(on), ...els.filter(e => !on(e))];
+      else if (where === 'up') {
+        for (let i = els.length - 2; i >= 0; i--) if (on(els[i]) && !on(els[i + 1])) [els[i], els[i + 1]] = [els[i + 1], els[i]];
+      } else {
+        for (let i = 1; i < els.length; i++) if (on(els[i]) && !on(els[i - 1])) [els[i], els[i - 1]] = [els[i - 1], els[i]];
+      }
     });
   }
 
@@ -510,7 +586,7 @@
     const a = document.activeElement;
     if (a && stage.contains(a)) a.blur();
     cur = clamp(i, 0, deck.slides.length - 1);
-    selId = null;
+    setSel([]);
     refresh();
   }
   function cloneSlide(s) {
@@ -520,17 +596,17 @@
     return c;
   }
   function addSlide(type) {
-    change(() => { deck.slides.splice(cur + 1, 0, R.newSlide(type)); cur++; selId = null; });
+    change(() => { deck.slides.splice(cur + 1, 0, R.newSlide(type)); cur++; setSel([]); });
   }
   function dupSlide(i) {
-    change(() => { deck.slides.splice(i + 1, 0, cloneSlide(deck.slides[i])); cur = i + 1; selId = null; });
+    change(() => { deck.slides.splice(i + 1, 0, cloneSlide(deck.slides[i])); cur = i + 1; setSel([]); });
   }
   function delSlide(i) {
     if (deck.slides.length <= 1) return toast(t('至少保留一页'));
     change(() => {
       deck.slides.splice(i, 1);
       if (cur >= i && cur > 0) cur--;
-      selId = null;
+      setSel([]);
     });
   }
   function moveSlide(from, to) {
@@ -640,12 +716,15 @@
     }
     h += `<div class="psub"><div class="psub-title">动画</div>` +
       chk('el.fragment', el.fragment, '逐步显示（点击后出现，按图层顺序）') + '</div>';
-    h += `<div class="psub"><div class="psub-title">层级</div><div class="order-btns">
-        <button class="pbtn" data-act="front">置顶</button><button class="pbtn" data-act="up">上移</button>
-        <button class="pbtn" data-act="back">置底</button><button class="pbtn" data-act="down">下移</button>
-      </div></div>`;
+    h += orderButtons();
     return group('element', KIND[el.type], '', h);
   }
+  const orderButtons = () => `<div class="psub"><div class="psub-title">层级</div><div class="order-btns">
+      <button class="pbtn" data-act="front">置顶</button><button class="pbtn" data-act="up">上移</button>
+      <button class="pbtn" data-act="back">置底</button><button class="pbtn" data-act="down">下移</button>
+    </div></div>`;
+  const multiPanel = () => group('element', '多个元素', `${selIds.length}`,
+    '<div class="hint">拖动可一起移动；方向键微移，Delete 删除，⌘C / ⌘D 复制。</div>' + orderButtons());
 
   function slidePanel(s) {
     let h = `<div class="row"><label>类型</label><select data-act="slideType">${options(SLIDE_TYPES, s.type)}</select></div>`;
@@ -675,11 +754,14 @@
 
   function keysPanel() {
     return group('keys', '快捷键', '', `<div class="keys">
-      <kbd>双击</kbd><span>编辑文本 / 替换图片</span>
+      <kbd>双击</kbd><span>编辑文本（选中该词）/ 替换图片</span>
+      <kbd>拖动空白处</kbd><span>框选元素</span>
+      <kbd>⇧ 点击</kbd><span>加选 / 减选元素</span>
+      <kbd>⌘A</kbd><span>选中本页全部元素</span>
       <kbd>Delete</kbd><span>删除元素</span>
       <kbd>方向键</kbd><span>微移（⇧ ×10）；未选中时切换页</span>
       <kbd>⌘D</kbd><span>复制元素 / 页面</span>
-      <kbd>⌘C / ⌘V</kbd><span>复制粘贴元素（可跨页）</span>
+      <kbd>⌘C / ⌘V</kbd><span>复制粘贴元素（可跨页）或带格式的文字</span>
       <kbd>⌘Z / ⇧⌘Z</kbd><span>撤销 / 重做</span>
       <kbd>Alt 拖拽</kbd><span>关闭吸附</span>
       <kbd>⇧ 缩放</kbd><span>切换锁定比例</span>
@@ -689,7 +771,8 @@
 
   function renderPanel() {
     const el = selId && findEl(selId);
-    panel.innerHTML = (el ? elementPanel(el) : '') + deckPanel() + slidePanel(curSlide()) + keysPanel();
+    panel.innerHTML = (el ? elementPanel(el) : selIds.length > 1 ? multiPanel() : '') +
+      deckPanel() + slidePanel(curSlide()) + keysPanel();
     I18N.apply(panel);
     syncPicker();
   }
@@ -994,15 +1077,16 @@
     }
     if (mod && k.toLowerCase() === 'z') { e.preventDefault(); e.shiftKey ? redo() : undo(); return; }
     if (mod && k.toLowerCase() === 'y') { e.preventDefault(); redo(); return; }
-    const el = selId && findEl(selId);
-    if (mod && k.toLowerCase() === 'd') { e.preventDefault(); el ? duplicateEl(el) : dupSlide(cur); return; }
+    const els = selectedEls();
+    if (mod && k.toLowerCase() === 'd') { e.preventDefault(); els.length ? duplicateEls(els) : dupSlide(cur); return; }
+    if (mod && k.toLowerCase() === 'a' && hasElements(curSlide())) { e.preventDefault(); select(curSlide().elements.map(o => o.id)); return; }
     if (mod) return;
-    if (el) {
+    if (els.length) {
       const step = e.shiftKey ? 10 : 1;
       const mv = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] }[k];
-      if (mv) { e.preventDefault(); change(() => { el.x += mv[0]; el.y += mv[1]; }); }
+      if (mv) { e.preventDefault(); change(() => els.forEach(el => { el.x += mv[0]; el.y += mv[1]; })); }
       else if (k === 'Delete' || k === 'Backspace') { e.preventDefault(); deleteEl(); }
-      else if (k === 'Enter' && el.type === 'text') { e.preventDefault(); startEdit(el.id); }
+      else if (k === 'Enter' && els.length === 1 && els[0].type === 'text') { e.preventDefault(); startEdit(els[0].id); }
       else if (k === 'Escape') select(null);
     } else {
       if (k === 'ArrowUp' || k === 'ArrowLeft' || k === 'PageUp') { e.preventDefault(); go(cur - 1); }
@@ -1010,36 +1094,220 @@
     }
   });
 
-  // Elements travel through the clipboard as "cai-el:<json>" (works across slides and decks)
+  // Elements travel through the clipboard as "cai-el:<json>" (one element or a
+  // list; works across slides and decks)
   const CLIP = 'cai-el:';
   function copySelected(e) {
     if (editingTarget() || isFormField(document.activeElement)) return null;
-    const el = selId && findEl(selId);
-    if (!el) return null;
-    e.clipboardData.setData('text/plain', CLIP + JSON.stringify(el));
+    const els = selectedEls();
+    if (!els.length) return null;
+    e.clipboardData.setData('text/plain', CLIP + JSON.stringify(els));
     e.preventDefault();
-    return el;
+    return els;
   }
-  document.addEventListener('copy', e => { if (copySelected(e)) toast(t('已复制元素')); });
-  document.addEventListener('cut', e => { if (copySelected(e)) deleteEl(); });
+  // Text copied from a text box carries its look (colour, font, size) inline,
+  // so it keeps it when pasted into another box or another app
+  const TEXT_STYLE = ['color', 'background-color', 'font-family', 'font-size', 'font-weight', 'font-style', 'text-decoration-line'];
+  function copyText(e) {
+    const a = editingTarget(), sel = getSelection();
+    if (!a || !a.matches('.el-inner') || sel.isCollapsed) return false;
+    const range = sel.getRangeAt(0);
+    let base = range.commonAncestorContainer;
+    if (base.nodeType !== 1) base = base.parentElement;
+    const cs = getComputedStyle(base);
+    const holder = document.createElement('div');
+    holder.appendChild(range.cloneContents());
+    // children of a list item range need their list around them to stay valid
+    if (/^(UL|OL)$/.test(base.tagName)) {
+      const list = document.createElement(base.tagName);
+      list.append(...holder.childNodes);
+      holder.appendChild(list);
+    }
+    for (const n of [...holder.childNodes]) {
+      let box = n;
+      if (n.nodeType === 3) { box = document.createElement('span'); n.replaceWith(box); box.appendChild(n); }
+      if (box.nodeType !== 1) continue;
+      for (const p of TEXT_STYLE) {
+        const v = cs.getPropertyValue(p);
+        if (!box.style.getPropertyValue(p) && !(p === 'background-color' && /rgba\(0, 0, 0, 0\)|transparent/.test(v)) && !(p === 'text-decoration-line' && v === 'none')) {
+          box.style.setProperty(p, v);
+        }
+      }
+    }
+    e.clipboardData.setData('text/html', holder.innerHTML);
+    e.clipboardData.setData('text/plain', sel.toString());
+    e.preventDefault();
+    return true;
+  }
+  document.addEventListener('copy', e => {
+    if (copyText(e)) return;
+    const els = copySelected(e);
+    if (els) toast(els.length > 1 ? `${t('已复制元素')} ×${els.length}` : t('已复制元素'));
+  });
+  document.addEventListener('cut', e => {
+    if (copyText(e)) document.execCommand('delete');
+    else if (copySelected(e)) deleteEl();
+  });
+
+  // Pasted HTML is reduced to text, lists, links and inline text styles
+  const BLOCK = /^(P|DIV|H[1-6]|BLOCKQUOTE|PRE|LI|UL|OL)$/;
+  const KEEP_TAG = /^(P|BR|UL|OL|LI|B|STRONG|I|EM|U|S|SUB|SUP|A|SPAN|CODE)$/;
+  function cleanHTML(html) {
+    const body = new DOMParser().parseFromString(html, 'text/html').body;
+    const clean = node => {
+      for (const c of [...node.childNodes]) {
+        if (c.nodeType === 3) continue;
+        if (c.nodeType !== 1 || /^(SCRIPT|STYLE|META|LINK|TITLE|TEMPLATE|IMG|VIDEO|AUDIO|IFRAME|OBJECT|SVG|CANVAS|INPUT|BUTTON|SELECT|TEXTAREA)$/i.test(c.tagName)) { c.remove(); continue; }
+        clean(c);
+        let el = c;
+        const styles = TEXT_STYLE.map(p => [p, c.style.getPropertyValue(p)]).filter(([, v]) => v);
+        if (c.tagName === 'FONT' && c.getAttribute('color')) styles.push(['color', c.getAttribute('color')]);
+        const href = c.tagName === 'A' && c.getAttribute('href');
+        if (!KEEP_TAG.test(c.tagName)) {
+          // other blocks become paragraphs (or vanish around nested blocks); other inline tags become spans
+          const block = BLOCK.test(c.tagName);
+          if (block && [...c.children].some(k => BLOCK.test(k.tagName))) { c.replaceWith(...c.childNodes); continue; }
+          el = document.createElement(block ? 'p' : 'span');
+          el.append(...c.childNodes);
+          c.replaceWith(el);
+        }
+        for (const at of [...el.attributes]) el.removeAttribute(at.name);
+        for (const [p, v] of styles) el.style.setProperty(p, v);
+        if (href && /^(https?:|mailto:)/i.test(href)) { el.setAttribute('href', href); el.setAttribute('target', '_blank'); }
+        if (el.tagName === 'SPAN' && !el.getAttribute('style')) el.replaceWith(...el.childNodes);
+      }
+    };
+    clean(body);
+    return body.innerHTML.trim();
+  }
+  // Drop inline styles that only repeat what the paste target already looks like
+  function dropInherited(html, target) {
+    const tpl = document.createElement('template');
+    tpl.innerHTML = html;
+    const probe = document.createElement('span');
+    target.appendChild(probe);
+    const here = getComputedStyle(target);
+    const same = (p, v) => { probe.style.setProperty(p, v); const r = getComputedStyle(probe).getPropertyValue(p) === here.getPropertyValue(p); probe.removeAttribute('style'); return r; };
+    const walk = (node, setAbove) => {
+      for (const c of node.children) {
+        const set = new Set(setAbove);
+        for (const p of TEXT_STYLE) {
+          const v = c.style.getPropertyValue(p);
+          if (!v) continue;
+          if (!setAbove.has(p) && p !== 'background-color' && p !== 'text-decoration-line' && same(p, v)) c.style.removeProperty(p);
+          else set.add(p);
+        }
+        if (!c.getAttribute('style')) c.removeAttribute('style');
+        walk(c, set);
+      }
+    };
+    walk(tpl.content, new Set());
+    probe.remove();
+    tpl.content.querySelectorAll('span:not([style])').forEach(sp => sp.replaceWith(...sp.childNodes));
+    return tpl.innerHTML;
+  }
+  // Insert pasted HTML at the caret. (execCommand('insertHTML') drops the styles
+  // of a lone span or paragraph, so the nodes are placed by hand.)
+  const isBlock = n => n.nodeType === 1 && /^(P|UL|OL|LI)$/.test(n.tagName);
+  function insertRich(html) {
+    const sel = getSelection();
+    if (!sel.rangeCount) return;
+    const range = sel.getRangeAt(0);
+    range.deleteContents();
+    const tpl = document.createElement('template');
+    tpl.innerHTML = html;
+    // styles of blocks move onto spans inside them, so they survive the merge
+    tpl.content.querySelectorAll('ul[style], ol[style]').forEach(list => {
+      for (const li of list.children) for (const p of TEXT_STYLE) {
+        if (!li.style.getPropertyValue(p)) li.style.setProperty(p, list.style.getPropertyValue(p));
+      }
+      list.removeAttribute('style');
+    });
+    tpl.content.querySelectorAll('p[style], li[style]').forEach(b => {
+      const span = document.createElement('span');
+      span.setAttribute('style', b.getAttribute('style'));
+      span.append(...b.childNodes);
+      b.appendChild(span);
+      b.removeAttribute('style');
+    });
+    let tops = [...tpl.content.childNodes];
+    if (tops.length === 1 && /^(P|LI)$/.test(tops[0].nodeName)) tops = [...tops[0].childNodes];   // one line: inline
+    const caretAfter = n => { const r = document.createRange(); r.setStartAfter(n); sel.removeAllRanges(); sel.addRange(r); };
+    const block = (range.startContainer.nodeType === 1 ? range.startContainer : range.startContainer.parentElement).closest('p, li');
+    if (!tops.length) return;
+    if (!tops.some(isBlock) || !block || !editingTarget().contains(block)) {
+      const last = tops[tops.length - 1];
+      const f = document.createDocumentFragment();
+      f.append(...tops);
+      range.insertNode(f);
+      return caretAfter(last);
+    }
+    // several lines: split the current paragraph / list item at the caret and put them between
+    const tailRange = document.createRange();
+    tailRange.setStart(range.startContainer, range.startOffset);
+    tailRange.setEnd(block, block.childNodes.length);
+    const tail = block.cloneNode(false);
+    tail.appendChild(tailRange.extractContents());
+    const lines = [];
+    let loose = null;                         // consecutive inline nodes form one line
+    for (const n of tops) {
+      if (!isBlock(n)) {
+        if (!loose) { loose = document.createElement(block.tagName); lines.push(loose); }
+        loose.appendChild(n);
+        continue;
+      }
+      loose = null;
+      if (block.tagName === 'LI' && /^(UL|OL)$/.test(n.tagName)) lines.push(...n.children);
+      else if (block.tagName === 'LI' && n.tagName === 'P') { const li = document.createElement('li'); li.append(...n.childNodes); lines.push(li); }
+      else lines.push(n);
+    }
+    // the first line joins the text before the caret, the last the text after it
+    const plainLine = n => n && /^(P|LI)$/.test(n.tagName);
+    if (plainLine(lines[0])) block.append(...lines.shift().childNodes);
+    const tailStart = tail.firstChild;
+    if (plainLine(lines[lines.length - 1])) tail.prepend(...lines.pop().childNodes);
+    block.after(...lines, tail);
+    const empty = b => !b.textContent.trim() && !b.querySelector('br');
+    const r = document.createRange();
+    if (tailStart) r.setStartBefore(tailStart);
+    else {
+      const end = empty(tail) ? (tail.remove(), lines[lines.length - 1] || block) : tail;
+      r.selectNodeContents(end); r.collapse(false);
+    }
+    sel.removeAllRanges(); sel.addRange(r);
+    if (empty(block) && block !== r.startContainer) block.remove();
+  }
+  // A copied picture often comes with HTML around it; then the file is what counts
+  const hasText = (html, text) => !!(html ? plain(cleanHTML(html)).trim() : text.trim());
+  const textToHTML = text => text.trim().split(/\n{2,}/).map(p => `<p>${R.esc(p).replace(/\n/g, '<br>')}</p>`).join('');
+
   document.addEventListener('paste', e => {
     if (isFormField(document.activeElement)) return;
     const files = [...e.clipboardData.files];
     const text = e.clipboardData.getData('text/plain');
-    if (editingTarget()) {
-      // paste as plain text to keep the template's typography
+    const html = e.clipboardData.getData('text/html');
+    const a = editingTarget();
+    if (a) {
       e.preventDefault();
-      if (files.length && !text) insertFiles(files);
-      else document.execCommand('insertText', false, text.startsWith(CLIP) ? '' : text);
+      if (text.startsWith(CLIP)) return;
+      if (files.length && !hasText(html, text)) return insertFiles(files);
+      // text boxes keep the pasted styles; titles and other fields take plain text
+      const at = getSelection().rangeCount && getSelection().getRangeAt(0).startContainer;
+      const target = at && (at.nodeType === 1 ? at : at.parentElement);
+      const rich = html && a.matches('.el-inner') && cleanHTML(html);
+      if (rich) insertRich(dropInherited(rich, target && a.contains(target) ? target : a));
+      else document.execCommand('insertText', false, text);
       return;
     }
     e.preventDefault();
-    if (files.length) return insertFiles(files);
+    if (files.length && !hasText(html, text)) return insertFiles(files);
     if (text.startsWith(CLIP)) {
-      try { duplicateEl(JSON.parse(text.slice(CLIP.length))); } catch {}
-    } else if (text.trim()) {
-      addText(text.trim().split(/\n{2,}/).map(p => `<p>${R.esc(p).replace(/\n/g, '<br>')}</p>`).join(''));
+      try { duplicateEls([].concat(JSON.parse(text.slice(CLIP.length)))); } catch {}
+      return;
     }
+    const rich = html && cleanHTML(html);
+    if (rich) addText(rich);
+    else if (text.trim()) addText(textToHTML(text));
   });
 
   let dragDepth = 0;
