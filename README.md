@@ -25,7 +25,9 @@ the top bar (delete one in the right panel); the interface language is under **L
 ## Editing
 
 **Slides** (left sidebar): **＋ New slide** inserts after the current slide; drag thumbnails to reorder;
-hover a thumbnail to duplicate (⧉) or delete (✕).
+hover a thumbnail to hide (eye), duplicate (⧉) or delete (✕) it. Hidden slides stay in the editor
+(dimmed, number crossed out) but are skipped in preview and exports; a hidden section still appears in
+the outline.
 
 | Type | Purpose | Edit by clicking |
 | --- | --- | --- |
@@ -80,6 +82,7 @@ Maths between `$…$` or `$$…$$` is rendered in the preview and exports, not i
 | `→` `Space` `PageDown` / `←` `PageUp` | Next / previous step or slide |
 | `Home` / `End` | First / last slide |
 | `F` / `O` | Full screen / overview |
+| `Esc` | Close the overview; in **▶ Preview**, back to the editor at the current slide |
 | `Shift+P` | Print |
 
 **PDF:** print from Chrome or Edge, **Save as PDF**, margins **None**, **Background graphics** on;

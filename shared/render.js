@@ -36,13 +36,16 @@
     return '';
   }
 
-  // editor=true adds data-field hooks so fields can be edited in place
+  // editor=true adds data-field hooks so fields can be edited in place.
+  // Hidden slides are left out of a page (a hidden section still appears in the
+  // outline); the editor shows them but numbers the others without them.
   function slideHTML(s, editor) {
+    if (s.hidden && !editor && s.type !== 'section' && s.type !== 'subsection') return '';
     const els = (s.elements || []).map(elementHTML).join('');
     const f = name => (editor ? ` data-field="${name}"` : '');
     const sid = ` data-sid="${esc(s.id)}"`;
-    const app = s.appendix ? ' appendix' : '';               // unnumbered slide
-    const appAttr = s.appendix ? ' data-appendix' : '';
+    const app = (s.appendix ? ' appendix' : '') + (s.hidden ? ' skip' : '');   // unnumbered slide
+    const appAttr = (s.appendix ? ' data-appendix' : '') + (s.hidden ? (editor ? ' data-skip' : ' data-hidden') : '');
     switch (s.type) {
       case 'title':
         return `<section class="slide title-slide${app}"${sid}>` +

@@ -125,6 +125,9 @@
   const SLIDE_TYPES = [['title', '标题页'], ['section', '章节页'], ['subsection', '小节页'], ['content', '内容页'], ['standout', '感谢页']];
   const TYPE_LABEL = Object.fromEntries(SLIDE_TYPES.filter(([k]) => k !== 'content'));   // thumbnail badges
 
+  const EYE = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">' +
+    '<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path class="slash" d="M4 4l16 16"/></svg>';
+
   function renderThumbs() {
     thumbs.replaceChildren(...slidesDom.map((sd, i) => {
       const s = deck.slides[i];
@@ -133,8 +136,11 @@
       th.draggable = true;
       th.dataset.index = i;
       th.innerHTML = `<div class="tnum">${i + 1}</div><div class="tbox"><div class="tscale"></div></div>` +
-        '<div class="tacts"><button data-tact="dup" title="复制此页">⧉</button>' +
+        '<div class="tacts">' +
+        `<button data-tact="hide" class="${s.hidden ? 'on' : ''}" title="${s.hidden ? '取消隐藏' : '隐藏此页（预览和导出时跳过）'}">${EYE}</button>` +
+        '<button data-tact="dup" title="复制此页">⧉</button>' +
         '<button data-tact="del" title="删除此页">✕</button></div>';
+      if (s.hidden) th.classList.add('is-hidden');
       const clone = sd.cloneNode(true);
       clone.classList.add('active');
       clone.querySelectorAll('video').forEach(v => {
@@ -638,7 +644,12 @@
     if (!th) return;
     const i = +th.dataset.index;
     const act = e.target.closest('[data-tact]');
-    if (act) { act.dataset.tact === 'dup' ? dupSlide(i) : delSlide(i); return; }
+    if (act) {
+      const a = act.dataset.tact;
+      if (a === 'hide') change(() => { deck.slides[i].hidden = !deck.slides[i].hidden || undefined; });
+      else a === 'dup' ? dupSlide(i) : delSlide(i);
+      return;
+    }
     if (i !== cur) go(i);
   });
   thumbs.addEventListener('dragstart', e => {
@@ -1044,8 +1055,17 @@
   $('#previewBtn').onclick = async () => {
     const w = window.open('about:blank', '_blank');
     await flushAndSave();
-    w.location = `preview.html?deck=${encodeURIComponent(deckName)}#${cur + 1}`;
+    // hidden slides are not in the preview, so count only the shown ones before this one
+    const n = deck.slides.slice(0, cur).filter(s => !s.hidden).length;
+    w.location = `preview.html?deck=${encodeURIComponent(deckName)}#${n + 1}`;
   };
+  // Esc in the preview closes it and comes back here, at the slide it showed
+  window.addEventListener('message', e => {
+    const d = e.data;
+    if (e.origin !== location.origin || !d || d.type !== 'cai-preview-exit' || d.deck !== deckName) return;
+    const shown = deck.slides.map((s, i) => i).filter(i => !deck.slides[i].hidden);
+    if (shown.length) go(shown[clamp(d.slide, 0, shown.length - 1)]);
+  });
   async function doExport(kind) {
     await flushAndSave();
     status(t('正在导出…'));

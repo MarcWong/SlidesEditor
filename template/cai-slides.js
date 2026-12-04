@@ -30,16 +30,24 @@
         '</li>').join('') + '</ul>';
     }
 
-    // 2. Replace markers with generated slides
+    // 2. Replace markers with generated slides (data-hidden: listed in the
+    //    outline, but no slide of its own)
     let secIdx = -1, inAppendix = false;
     for (const el of [...deck.children]) {
-      if (el.matches('.section')) {
+      const mark = s => {
+        if (el.hasAttribute('data-appendix')) s.classList.add('appendix');
+        if (el.hasAttribute('data-skip')) s.classList.add('skip');
+      };
+      if (el.matches('.section, .subsection') && el.hasAttribute('data-hidden')) {
+        if (el.matches('.section')) secIdx++;
+        el.remove();
+      } else if (el.matches('.section')) {
         secIdx++;
         if (autoOutline) {
           const s = document.createElement('section');
           s.className = 'slide';
           s.innerHTML = `<h2>${el.dataset.outlineTitle || outlineTitle}</h2><div class="content">${tocHTML(secIdx)}</div>`;
-          if (el.hasAttribute('data-appendix')) s.classList.add('appendix');
+          mark(s);
           el.replaceWith(s);
         } else el.remove();
       } else if (el.matches('.subsection')) {
@@ -48,7 +56,7 @@
         const secTitle = secIdx >= 0 ? sections[secIdx].title : '';
         s.innerHTML = `<div class="box"><h2>${secTitle}</h2>` +
           `<div class="bar"><i></i></div><h3>${el.dataset.title}</h3></div>`;
-        if (el.hasAttribute('data-appendix')) s.classList.add('appendix');
+        mark(s);
         el.replaceWith(s);
       } else if (el.matches('.appendix:not(.slide)')) {   // old-style marker: all later slides unnumbered
         inAppendix = true;
@@ -62,12 +70,14 @@
 
     // 3. Decorate slides. Slides with .appendix are unnumbered: no page number,
     //    no progress bar, and the other slides are numbered as if they weren't there.
+    //    .skip (a hidden slide shown in the editor) is numbered the same way.
     const slides = [...deck.querySelectorAll(':scope > .slide')];
-    const mainCount = slides.filter(s => !s.classList.contains('appendix')).length || 1;
+    const unnumbered = s => s.matches('.appendix, .skip');
+    const mainCount = slides.filter(s => !unnumbered(s)).length || 1;
     let pageNo = 0;
 
     slides.forEach(s => {
-      if (!s.classList.contains('appendix')) pageNo++;
+      if (!unnumbered(s)) pageNo++;
       const frac = Math.min(1, pageNo / mainCount) * 100 + '%';
       const special = s.matches('.title-slide, .standout, .section-page');
       const h2 = s.querySelector(':scope > h2');
@@ -90,7 +100,7 @@
       }
       const sb = s.querySelector('.section-page .bar > i');
       if (sb) sb.style.width = frac;
-      if (!special && !s.classList.contains('appendix')) {
+      if (!special && !unnumbered(s)) {
         const f = document.createElement('div');
         f.className = 'footline';
         f.innerHTML = `<span>${footerText}</span><span class="pageno">${pageNo}</span>`;

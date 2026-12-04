@@ -32,6 +32,7 @@
     '标题页': 'Title', '感谢页': 'Thank you',
     '不编号': 'Unnumbered',
     '复制此页': 'Duplicate slide', '删除此页': 'Delete slide',
+    '隐藏此页（预览和导出时跳过）': 'Hide slide (skipped in preview and export)', '取消隐藏': 'Show slide',
     // canvas
     '松开以插入图片 / 视频': 'Drop to insert image / video',
     '双击文本框编辑 · 拖拽移动 · 拖动控制点缩放 · 拖入图片/视频文件即可插入':
