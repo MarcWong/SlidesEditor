@@ -459,14 +459,25 @@
   stage.addEventListener('focusout', e => {
     const node = e.target;
     if (!stage.contains(node)) return;
+    const toPicker = e.relatedTarget && e.relatedTarget.closest('.colorpick');
     if (node.matches('.el-inner') && node.isContentEditable) {
-      if (e.relatedTarget && e.relatedTarget.closest('.colorpick')) return;
-      endEdit(node);
-    } else if (node.dataset.field && node.innerHTML !== node.dataset.orig) {
-      const obj = fieldTarget(node), key = node.dataset.field, v = fieldValue(node);
-      if (obj) change(() => { obj[key] = v; });
-    }
+      if (!toPicker) endEdit(node);
+    } else if (node.dataset.field && !toPicker) commitField(node);
   });
+  // Titles and other slide fields (not data-plain) hold formatted text and can be coloured
+  const richField = n => !!n && n.nodeType === 1 && n.matches('[data-field]:not([data-plain])') && stage.contains(n);
+  let fieldEditing = null;                  // the slide field being edited, kept while the colour picker is used
+  stage.addEventListener('focusin', e => {
+    if (!richField(e.target)) return;
+    fieldEditing = e.target;
+    if (selIds.length) select(null);        // the slide panel's colour picker then applies to it
+  });
+  function commitField(node) {
+    if (node === fieldEditing) fieldEditing = null;
+    if (node.innerHTML === node.dataset.orig) return;
+    const obj = fieldTarget(node), key = node.dataset.field, v = fieldValue(node);
+    if (obj) change(() => { obj[key] = v; });
+  }
   function endEdit(inner) {
     const n = inner.closest('.el');
     inner.contentEditable = 'false';
@@ -714,7 +725,7 @@
         <div class="row"><label>样式</label><select data-bind="el.variant">${options([['plain', '普通文本'],
           ['box', '灰色块 (block)'], ['example', '蓝色块 (example)'], ['alert', '橙色提示 (alert)'], ['caption', '注释 / 来源']], el.variant)}
         </select></div>
-        ${colorPickerHTML()}`;
+        ${colorPickerHTML('el')}`;
     } else {
       h += `<div class="row"><label>填充</label><select data-bind="el.fit">${options(
           [['contain', '完整显示'], ['cover', '裁切填满'], ['fill', '拉伸']], el.fit)}</select></div>
@@ -750,6 +761,10 @@
           : '播放时显示 “章节标题 + 小节标题” 的过渡页。'}</div>`;
     } else {
       h += '<div class="hint">直接点击画布上的文字即可编辑。标题页日期留空则自动显示当天日期。</div>';
+    }
+    if (/^(title|content|standout)$/.test(s.type) && !selIds.length) {
+      h += `<div class="psub"><div class="psub-title">文字颜色</div>${colorPickerHTML('slide')}
+        <div class="hint">先在画布上选中标题等文字中的一部分再选颜色；未选中时改整个标题。</div></div>`;
     }
     h += chk('slide.appendix', s.appendix, '此页不编号');
     return group('slide', '幻灯片', `${cur + 1} / ${deck.slides.length}`, h);
@@ -857,18 +872,19 @@
     return /^[0-9a-f]{6}$/i.test(x) ? '#' + x.toUpperCase() : null;
   }
 
-  function colorPickerHTML() {
-    return `<div class="colorpick">
-      <div class="row"><label>颜色</label><span class="seg">
+  // scope 'el': text box (text or background colour); 'slide': text of the slide's title and fields
+  function colorPickerHTML(scope) {
+    return `<div class="colorpick" data-scope="${scope}">
+      ${scope === 'el' ? `<div class="row"><label>颜色</label><span class="seg">
         <button data-cpmode="text" class="${pickTarget === 'text' ? 'on' : ''}">文字</button>
-        <button data-cpmode="bg" class="${pickTarget === 'bg' ? 'on' : ''}">背景</button></span></div>
+        <button data-cpmode="bg" class="${pickTarget === 'bg' ? 'on' : ''}">背景</button></span></div>` : ''}
       <div class="cp-swatches">${SWATCHES.map(([c, n]) =>
         `<button class="sw" data-color="${c}" style="background:${c}" title="${n}"></button>`).join('')}</div>
       <div class="sv"><div class="sv-knob"></div></div>
       <div class="hue"><div class="hue-knob"></div></div>
       <div class="cp-row"><span class="cp-preview"></span>
         <input class="hex" type="text" maxlength="7" spellcheck="false" title="点击别处或按 Enter 应用"></div>
-      ${pickTarget === 'bg' ? '<div class="btns"><button class="pbtn" data-act="clearBg">无背景</button></div>' : ''}
+      ${scope === 'el' && pickTarget === 'bg' ? '<div class="btns"><button class="pbtn" data-act="clearBg">无背景</button></div>' : ''}
     </div>`;
   }
   // Move knobs / preview to match `pick`; keepHex leaves the field alone while typing
@@ -882,19 +898,38 @@
     cp.querySelector('.cp-preview').style.background = hex;
     if (!keepHex) cp.querySelector('.hex').value = hex;
   }
+  const bgMode = () => pickTarget === 'bg' && panel.querySelector('.colorpick')?.dataset.scope === 'el';
   function applyColor(hex) {
-    if (pickTarget === 'bg') {
+    if (bgMode()) {
       const el = selId && findEl(selId);
       if (el) change(() => { el.bg = hex; });
       return;
     }
     // the hex field takes focus, so return to the text and restore its selection
     const inner = stage.querySelector('.el.editing .el-inner');
-    if (inner && document.activeElement !== inner) {
-      inner.focus();
-      if (savedRange) { const s = getSelection(); s.removeAllRanges(); s.addRange(savedRange); }
+    if (inner || selId) {
+      if (inner && document.activeElement !== inner) {
+        inner.focus();
+        if (savedRange) { const s = getSelection(); s.removeAllRanges(); s.addRange(savedRange); }
+      }
+      return applyFormat('foreColor', hex);
+    }
+    // a slide field: the selected part of it, or all of it (the title when none is being edited)
+    const field = fieldEditing && fieldEditing.isConnected ? fieldEditing
+      : stage.querySelector('[data-field="title"]:not([data-plain]), [data-field="text"]');
+    if (!field) return;
+    const wasEditing = field === fieldEditing;
+    const sel = getSelection();
+    if (document.activeElement !== field) {
+      field.focus();
+      if (wasEditing && savedRange && field.contains(savedRange.startContainer)) { sel.removeAllRanges(); sel.addRange(savedRange); }
+    }
+    if (!sel.rangeCount || sel.isCollapsed || !field.contains(sel.getRangeAt(0).commonAncestorContainer)) {
+      const r = document.createRange(); r.selectNodeContents(field);
+      sel.removeAllRanges(); sel.addRange(r);
     }
     applyFormat('foreColor', hex);
+    if (!wasEditing) field.blur();                 // commit right away
   }
   // Apply the hex field's value if it changed since the field was focused
   function commitHex(field) {
@@ -914,8 +949,8 @@
     const s = getSelection();
     if (!s.rangeCount) return;
     const r = s.getRangeAt(0), node = r.startContainer;
-    const inner = (node.nodeType === 1 ? node : node.parentElement)?.closest('.el-inner');
-    if (inner && inner.isContentEditable) savedRange = r.cloneRange();
+    const host = (node.nodeType === 1 ? node : node.parentElement)?.closest('.el-inner, [data-field]:not([data-plain])');
+    if (host && host.isContentEditable) savedRange = r.cloneRange();
   });
 
   // mousedown must not move focus out of the text being edited
@@ -931,7 +966,7 @@
       const x = clamp((ev.clientX - r.left) / r.width, 0, 1), y = clamp((ev.clientY - r.top) / r.height, 0, 1);
       if (isSV) { pick.s = x; pick.v = 1 - y; } else pick.h = x * 360;
       syncPicker();
-      if (pickTarget === 'bg' && selId) {               // live preview while dragging
+      if (bgMode() && selId) {                          // live preview while dragging
         const n = elNode(selId);
         if (n) n.style.background = hsvToHex(pick);
       }
@@ -960,10 +995,12 @@
     if (!field.matches('.colorpick .hex')) return;
     const to = e.relatedTarget;
     commitHex(field);                    // may focus the edited text to colour its saved selection
-    if (to && to.matches('.el-inner')) return;          // clicked back into the text: keep editing
+    if (to && (to.matches('.el-inner') || to === fieldEditing)) return;   // clicked back into the text: keep editing
     // clicked anywhere else: finish the pending text edit, then let focus go where the user clicked
     const inner = stage.querySelector('.el.editing .el-inner');
     if (inner) { if (document.activeElement === inner) inner.blur(); else endEdit(inner); }
+    const fe = fieldEditing;
+    if (fe) { if (document.activeElement === fe) fe.blur(); else commitField(fe); }
     if (to && to.isConnected) to.focus();
   });
 

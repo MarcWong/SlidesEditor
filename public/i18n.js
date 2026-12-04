@@ -61,6 +61,9 @@
     '直接点击画布上的文字即可编辑。标题页日期留空则自动显示当天日期。':
       'Click the text on the canvas to edit it. Leave the date empty to show today’s date.',
     '此页不编号': 'Unnumbered',
+    '文字颜色': 'Text colour',
+    '先在画布上选中标题等文字中的一部分再选颜色；未选中时改整个标题。':
+      'Select part of the title (or another text) on the canvas first; with nothing selected the whole title changes.',
     // deck panel
     '演示文稿': 'Deck', '页脚': 'Footer', '网页标题': 'Page title', '删除此演示文稿': 'Delete this deck',
     '快捷键': 'Shortcuts', '双击': 'Double-click', '编辑文本（选中该词）/ 替换图片': 'Edit text (selects the word) / replace media',

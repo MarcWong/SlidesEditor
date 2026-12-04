@@ -58,7 +58,10 @@ The right panel holds the selected element, the deck (footer, page title), the c
 shortcut list; click a header to fold a section. For text boxes it sets font size, alignment, style
 (plain, grey / blue / orange block, caption) and **Colour**: switch **Text** / **Background**, then use a
 swatch, the colour picker, or a hex value (applied when you click elsewhere or press `Enter`). While
-editing, only the selected text is coloured. Images and videos have fit, alt text and playback options.
+editing, only the selected text is coloured. With no element selected, the **Slide** section has a
+**Text colour** picker for the title, subtitle, author and other slide text: select part of it on the
+canvas first, or pick a colour with nothing selected to recolour the whole title. Images and videos have
+fit, alt text and playback options.
 **Reveal step by step** hides an element until you advance (like `\pause`).
 
 Maths between `$…$` or `$$…$$` is rendered in the preview and exports, not in the editor.
