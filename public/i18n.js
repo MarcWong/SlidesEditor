@@ -91,7 +91,15 @@
     '未找到可导入的演示文稿（ZIP / HTML 导出或 JSON）': 'No deck found to import (ZIP / HTML export or JSON)',
     '删除演示文稿 “{name}”？此操作无法撤销。': 'Delete deck “{name}”? This cannot be undone.',
     '新演示文稿名称（字母、数字、中文、- 或 _）': 'New deck name (letters, digits, Chinese, - or _)',
-    '名称只能包含字母、数字、中文、- 或 _': 'Names may only contain letters, digits, Chinese, - or _'
+    '名称只能包含字母、数字、中文、- 或 _': 'Names may only contain letters, digits, Chinese, - or _',
+    // new-deck dialog and templates
+    '名称': 'Name', '模版': 'Template', '取消': 'Cancel', '创建': 'Create',
+    '字母、数字、中文、- 或 _': 'Letters, digits, Chinese, - or _',
+    '请输入名称': 'Please enter a name', '已存在同名演示文稿': 'A deck with this name already exists',
+    'CAI 组模版：蓝色标题栏、CAI 与斯图加特大学标志': 'CAI group template: blue title bar, CAI and University of Stuttgart logos',
+    '全空白：无标志、无配色，只有一页标题页和一页内容页': 'Fully blank: no logos or colours, just a title slide and one content slide',
+    'LOCCI 网站风格：网格底纹、黑色大标题、洋红强调色': 'LOCCI website style: grid paper, bold black titles, magenta accent',
+    '更换模版只改变样式，不改动内容。': 'Changing the template only changes the styling, not the content.'
   };
 
   const KEY = 'cai-editor-lang';
@@ -105,7 +113,7 @@
   function apply(root) {
     const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
     for (let n = walker.nextNode(); n; n = walker.nextNode()) {
-      if (n.parentElement && n.parentElement.closest('#stage, script, style')) continue;
+      if (n.parentElement && n.parentElement.closest('#stage, .tpl-prev, script, style')) continue;
       if (!orig.has(n)) {
         const key = n.nodeValue.trim();
         if (!EN[key]) continue;

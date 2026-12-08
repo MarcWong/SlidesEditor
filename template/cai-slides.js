@@ -9,7 +9,9 @@
   /* ---- Decorate a .deck element; returns its slides ---- */
   function build(deck) {
     const footerText = deck.dataset.footer || '';
-    const logo = deck.dataset.logo || 'figures/cai_logo_small_white.svg';
+    // data-logo="" means no title-bar logo; data-theme picks a template's styles
+    const logo = deck.hasAttribute('data-logo') ? deck.dataset.logo : 'figures/cai_logo_small_white.svg';
+    const theme = deck.dataset.theme || 'cai';
     const outlineTitle = deck.dataset.outlineTitle || 'Outline';
     const autoOutline = deck.dataset.outline !== 'false';
 
@@ -77,6 +79,7 @@
     let pageNo = 0;
 
     slides.forEach(s => {
+      s.classList.add('theme-' + theme);
       if (!unnumbered(s)) pageNo++;
       const frac = Math.min(1, pageNo / mainCount) * 100 + '%';
       const special = s.matches('.title-slide, .standout, .section-page');
@@ -84,7 +87,7 @@
       if (!special && h2) {
         const bar = document.createElement('div');
         bar.className = 'frametitle';
-        bar.innerHTML = `<span></span><img src="${logo}" alt="">`;
+        bar.innerHTML = '<span></span>' + (logo ? `<img src="${logo}" alt="">` : '');
         bar.firstChild.replaceWith(h2);
         const prog = document.createElement('div');
         prog.className = 'progress';

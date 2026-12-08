@@ -8,6 +8,33 @@
     ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const uid = () => Math.random().toString(36).slice(2, 10);
 
+  /* Templates (deck.meta.template). Each one is a set of CSS overrides in
+     cai-slides.css (.slide.theme-<id>) plus the logos, fonts and starter text
+     below. Decks without a template use 'cai'. */
+  const FIRA = 'family=Fira+Mono&family=Fira+Sans:ital,wght@0,300;0,400;0,500;0,600;1,400';
+  // A damped step response: the LOCCI-style title-slide motif
+  const TRACE = '<svg class="trace" viewBox="0 0 1400 160" preserveAspectRatio="none" aria-hidden="true">' +
+    '<line class="target" x1="0" y1="70" x2="1400" y2="70"/>' +
+    '<path class="curve" d="M0,140 H380 C425,140 432,18 486,18 C540,18 548,112 600,112 C652,112 660,46 712,46 ' +
+    'C764,46 772,82 824,82 C876,82 884,66 936,66 C980,66 990,70 1030,70 H1400"/></svg>';
+  const TEMPLATES = {
+    cai: {
+      label: 'CAI', fonts: FIRA, logo: 'figures/cai_logo_small_white.svg',
+      titleGraphic: '<img src="figures/cai_logo_light.svg" alt="CAI"><img src="figures/USTUTT_logo.svg" alt="University of Stuttgart">',
+      docTitle: 'CAI Slides',
+      institute: 'Collaborative Artificial Intelligence Group, University of Stuttgart<br>' +
+        '<a class="ext" href="https://www.collaborative-ai.org/" target="_blank">www.collaborative-ai.org</a>'
+    },
+    blank: { label: 'Blank', fonts: FIRA, logo: '', titleGraphic: '', docTitle: 'Slides', institute: 'Institution' },
+    locci: {
+      label: 'LOCCI', fonts: 'family=Archivo:wdth,wght@62..125,300..800&family=Fira+Mono',
+      logo: '', titleGraphic: TRACE, docTitle: 'LOCCI Slides',
+      institute: 'A Living and Open Curriculum on Computational Interaction'
+    }
+  };
+  const templateOf = deck => (deck && deck.meta && TEMPLATES[deck.meta.template]) ? deck.meta.template : 'cai';
+  const tplOf = deck => TEMPLATES[templateOf(deck)];
+
   function elementHTML(e) {
     const pos = `left:${e.x}px;top:${e.y}px;width:${e.w}px;height:${e.h}px;`;
     const cls = e.fragment ? ' fragment' : '';
@@ -39,7 +66,8 @@
   // editor=true adds data-field hooks so fields can be edited in place.
   // Hidden slides are left out of a page (a hidden section still appears in the
   // outline); the editor shows them but numbers the others without them.
-  function slideHTML(s, editor) {
+  function slideHTML(s, editor, tpl) {
+    const T = TEMPLATES[tpl] || TEMPLATES.cai;
     if (s.hidden && !editor && s.type !== 'section' && s.type !== 'subsection') return '';
     const els = (s.elements || []).map(elementHTML).join('');
     const f = name => (editor ? ` data-field="${name}"` : '');
@@ -49,8 +77,7 @@
     switch (s.type) {
       case 'title':
         return `<section class="slide title-slide${app}"${sid}>` +
-          '<div class="title-graphic"><img src="figures/cai_logo_light.svg" alt="CAI">' +
-          '<img src="figures/USTUTT_logo.svg" alt="University of Stuttgart"></div>' +
+          `<div class="title-graphic">${T.titleGraphic}</div>` +
           `<h1${f('title')}>${s.title || ''}</h1>` +
           `<p class="subtitle"${f('subtitle')}>${s.subtitle || ''}</p>` +
           '<div class="separator"></div>' +
@@ -82,17 +109,18 @@
 
   function deckMarkup(deck, editor) {
     normalize(deck);
-    return deck.slides.map(s => slideHTML(s, editor)).join('\n');
+    const tpl = templateOf(deck);
+    return deck.slides.map(s => slideHTML(s, editor, tpl)).join('\n');
   }
 
   // Settings the runtime reads from the .deck element (as dataset keys)
   function deckData(deck) {
     const m = deck.meta || {};
-    return { footer: m.footer || '', outlineTitle: m.outlineTitle || 'Outline', logo: 'figures/cai_logo_small_white.svg' };
+    return { footer: m.footer || '', outlineTitle: m.outlineTitle || 'Outline', logo: tplOf(deck).logo, theme: templateOf(deck) };
   }
   function deckAttrs(deck) {
     const d = deckData(deck);
-    return `data-footer="${esc(d.footer)}" data-outline-title="${esc(d.outlineTitle)}" data-logo="${esc(d.logo)}"`;
+    return `data-footer="${esc(d.footer)}" data-outline-title="${esc(d.outlineTitle)}" data-logo="${esc(d.logo)}" data-theme="${d.theme}"`;
   }
 
   // figures/… and media/… paths a page references (data-logo is the title-bar
@@ -130,9 +158,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>${esc(m.docTitle || 'CAI Slides')}</title>
+<title>${esc(m.docTitle || tplOf(deck).docTitle)}</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fira+Mono&family=Fira+Sans:ital,wght@0,300;0,400;0,500;0,600;1,400&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?${tplOf(deck).fonts}&display=swap">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
 ${css}
 </head>
@@ -162,14 +190,13 @@ ${js}
     }, props);
   }
 
-  function newSlide(type) {
+  function newSlide(type, tpl) {
+    const T = TEMPLATES[tpl] || TEMPLATES.cai;
     switch (type) {
       case 'title':
         return {
           id: uid(), type, title: 'Title', subtitle: 'Subtitle', author: 'Author', date: '',
-          institute: 'Collaborative Artificial Intelligence Group, University of Stuttgart<br>' +
-            '<a class="ext" href="https://www.collaborative-ai.org/" target="_blank">www.collaborative-ai.org</a>',
-          elements: []
+          institute: T.institute, elements: []
         };
       case 'section': return { id: uid(), type, title: 'Section Title', toc: 'Section Title' };
       case 'subsection': return { id: uid(), type, title: 'Subsection Title', toc: 'Subsection Title' };
@@ -182,8 +209,19 @@ ${js}
     }
   }
 
-  function defaultDeck() {
-    const s = t => newSlide(t);
+  // Starter deck for a new presentation. 'blank' starts with just a title
+  // slide and one empty content slide; the others show each slide type.
+  function defaultDeck(tpl) {
+    tpl = TEMPLATES[tpl] ? tpl : 'cai';
+    const T = TEMPLATES[tpl];
+    const s = t => newSlide(t, tpl);
+    const meta = { template: tpl, docTitle: T.docTitle, footer: 'Author – Title', outlineTitle: 'Outline' };
+    if (tpl === 'blank') {
+      return {
+        meta: Object.assign(meta, { footer: '' }),
+        slides: [s('title'), Object.assign(s('content'), { title: 'Title', elements: [textEl()] })]
+      };
+    }
     const sec1 = Object.assign(s('section'), { title: 'Section 1 Title Name', toc: 'Section ToC Name 1' });
     const sub1 = Object.assign(s('subsection'), { title: 'Subsection 1 Title Name', toc: 'Subsection ToC Name 1' });
     const twoCol = Object.assign(s('content'), {
@@ -200,14 +238,11 @@ ${js}
       title: 'Backup slides', appendix: true,
       elements: [textEl({ html: '<p>Unnumbered slides have no page number or progress bar; the other slides are numbered without them.</p>' })]
     });
-    return {
-      meta: { docTitle: 'CAI Slides', footer: 'Author – Title', outlineTitle: 'Outline' },
-      slides: [s('title'), sec1, s('content'), sub1, twoCol, sec2, s('content'), thanks, backup]
-    };
+    return { meta, slides: [s('title'), sec1, s('content'), sub1, twoCol, sec2, s('content'), thanks, backup] };
   }
 
   return {
-    esc, uid, normalize, elementHTML, slideHTML, deckMarkup, deckData, pageHTML, newSlide, textEl, defaultDeck,
+    TEMPLATES, templateOf, esc, uid, normalize, elementHTML, slideHTML, deckMarkup, deckData, pageHTML, newSlide, textEl, defaultDeck,
     assetRefs, mapAssets, embeddedDeck
   };
 });

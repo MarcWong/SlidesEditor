@@ -613,7 +613,7 @@
     return c;
   }
   function addSlide(type) {
-    change(() => { deck.slides.splice(cur + 1, 0, R.newSlide(type)); cur++; setSel([]); });
+    change(() => { deck.slides.splice(cur + 1, 0, R.newSlide(type, R.templateOf(deck))); cur++; setSel([]); });
   }
   function dupSlide(i) {
     change(() => { deck.slides.splice(i + 1, 0, cloneSlide(deck.slides[i])); cur = i + 1; setSel([]); });
@@ -640,7 +640,7 @@
     if (s.type === type) return;
     if ((type === 'section' || type === 'subsection') && (s.elements || []).length &&
         !confirm(t('章节 / 小节页不能放置元素，转换后本页元素将被删除。继续？'))) { renderPanel(); return; }
-    const n = R.newSlide(type);
+    const n = R.newSlide(type, R.templateOf(deck));
     n.id = s.id;
     if (hasElements(n) && hasElements(s)) n.elements = s.elements;
     if (s.title && 'title' in n && type !== 'title') n.title = plain(s.title);
@@ -772,8 +772,13 @@
 
   function deckPanel() {
     const m = deck.meta;
+    const tpl = R.templateOf(deck);
+    const opts = TEMPLATE_IDS.map(id =>
+      `<option value="${id}" ${id === tpl ? 'selected' : ''}>${R.TEMPLATES[id].label}</option>`).join('');
     return group('deck', '演示文稿', R.esc(deckName),
-      `<div class="row"><label>页脚</label><input type="text" data-bind="meta.footer" value="${val(m.footer)}"></div>
+      `<div class="row"><label>模版</label><select data-bind="meta.template">${opts}</select></div>
+      <div class="hint">更换模版只改变样式，不改动内容。</div>
+      <div class="row"><label>页脚</label><input type="text" data-bind="meta.footer" value="${val(m.footer)}"></div>
       <div class="row"><label>网页标题</label><input type="text" data-bind="meta.docTitle" value="${val(m.docTitle)}"></div>
       <div class="btns"><button class="pbtn danger" data-act="deleteDeck">删除此演示文稿</button></div>`);
   }
@@ -1401,13 +1406,83 @@
     await flushAndSave();
     openDeck(e.target.value);
   };
-  $('#newDeck').onclick = async () => {
-    const name = (prompt(t('新演示文稿名称（字母、数字、中文、- 或 _）')) || '').trim();
-    if (!name) return;
-    if (!NAME_RE.test(name)) return toast(t('名称只能包含字母、数字、中文、- 或 _'));
-    await flushAndSave();
-    openDeck(name);
+  // New deck: a dialog for the name and the template (each shown as a live
+  // preview of its title slide)
+  const TEMPLATE_IDS = Object.keys(R.TEMPLATES);
+  const TEMPLATE_DESC = {
+    cai: 'CAI 组模版：蓝色标题栏、CAI 与斯图加特大学标志',
+    blank: '全空白：无标志、无配色，只有一页标题页和一页内容页',
+    locci: 'LOCCI 网站风格：网格底纹、黑色大标题、洋红强调色'
   };
+  const dlg = $('#newDeckDlg'), nameIn = $('#newDeckName'), nameErr = $('#newDeckErr');
+  let newTpl = 'cai';
+  function templatePreview(id) {
+    const d = R.defaultDeck(id);
+    const root = document.createElement('div');
+    root.className = 'deck';
+    root.setAttribute('data-manual', '');
+    Object.assign(root.dataset, R.deckData(d));
+    root.innerHTML = R.deckMarkup({ meta: d.meta, slides: [d.slides[0]] }, false);
+    const sd = CAISlides.build(root)[0];
+    sd.classList.add('active');
+    const box = document.createElement('div');
+    box.className = 'tscale';
+    box.appendChild(sd);
+    return box;
+  }
+  function renderTemplates() {
+    $('#tplGrid').replaceChildren(...TEMPLATE_IDS.map(id => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'tpl-card' + (id === newTpl ? ' on' : '');
+      b.dataset.tpl = id;
+      b.innerHTML = '<div class="tpl-prev"></div>' +
+        `<div class="tpl-name">${R.TEMPLATES[id].label}</div><div class="tpl-desc">${TEMPLATE_DESC[id]}</div>`;
+      b.firstChild.appendChild(templatePreview(id));
+      return b;
+    }));
+    I18N.apply(dlg);
+    requestAnimationFrame(() => $$('#tplGrid .tpl-prev').forEach(p => {
+      p.firstChild.style.transform = `scale(${p.getBoundingClientRect().width / W})`;
+    }));
+  }
+  function nameProblem(name) {
+    if (!name) return '请输入名称';
+    if (!NAME_RE.test(name)) return '名称只能包含字母、数字、中文、- 或 _';
+    if ([...$('#deckSel').options].some(o => o.value === name)) return '已存在同名演示文稿';
+    return '';
+  }
+  function showNameState(problem) {
+    nameErr.textContent = t(problem || '字母、数字、中文、- 或 _');
+    nameErr.classList.toggle('err', !!problem);
+  }
+  $('#newDeck').onclick = () => {
+    newTpl = R.templateOf(deck);   // start from the current deck's template
+    nameIn.value = '';
+    showNameState('');
+    renderTemplates();
+    dlg.showModal();
+    nameIn.focus();
+  };
+  $('#tplGrid').addEventListener('click', e => {
+    const c = e.target.closest('.tpl-card');
+    if (!c) return;
+    newTpl = c.dataset.tpl;
+    $$('#tplGrid .tpl-card').forEach(x => x.classList.toggle('on', x === c));
+  });
+  nameIn.addEventListener('input', () => showNameState(nameIn.value.trim() && nameProblem(nameIn.value.trim())));
+  $('#newDeckCancel').onclick = () => dlg.close();
+  $('#newDeckForm').addEventListener('submit', async e => {
+    e.preventDefault();
+    const name = nameIn.value.trim(), problem = nameProblem(name);
+    if (problem) { showNameState(problem); return nameIn.focus(); }
+    dlg.close();
+    try {
+      await flushAndSave();
+      await Store.save(name, R.defaultDeck(newTpl));
+    } catch (err) { return status(t('保存失败：') + err.message, true); }
+    openDeck(name);
+  });
   async function deleteDeck() {
     if (!confirm(t('删除演示文稿 “{name}”？此操作无法撤销。').replace('{name}', deckName))) return;
     clearTimeout(saveTimer); dirty = false;

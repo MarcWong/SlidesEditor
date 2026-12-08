@@ -22,6 +22,19 @@ next free one is used, so several editors can run side by side. Stop with `Ctrl+
 Changes save automatically (`⌘S` / `Ctrl+S` saves at once). Switch, create or **Import** decks in
 the top bar (delete one in the right panel); the interface language is under **Language**.
 
+**New** asks for a name and a template:
+
+| Template | Look | Starts with |
+| --- | --- | --- |
+| **CAI** | Blue title bar, CAI and University of Stuttgart logos, Fira Sans | Sample deck showing every slide type |
+| **Blank** | No logos or colours: dark text on white, plain titles, no progress bar | A title slide and one content slide |
+| **LOCCI** | Styled after the [LOCCI site](https://computationalinteraction.github.io/locci/): grid paper, bold black Archivo titles, magenta accent, damped-curve motif on the title slide | Sample deck showing every slide type |
+
+A deck's template is stored in its JSON (`meta.template`; missing means CAI) and can be changed later
+in the right panel (**Deck → Template**); this changes only the styling, not the content. Templates
+are CSS overrides in `template/cai-slides.css` (`.slide.theme-<name>`), plus the logos, fonts and
+starter text in `TEMPLATES` in `shared/render.js`.
+
 ## Editing
 
 **Slides** (left sidebar): **＋ New slide** inserts after the current slide; drag thumbnails to reorder;
@@ -31,7 +44,7 @@ the outline.
 
 | Type | Purpose | Edit by clicking |
 | --- | --- | --- |
-| **Title** | Title page with CAI and University of Stuttgart logos | Title, subtitle, author, date (empty = today), institute |
+| **Title** | Title page (logos depend on the template) | Title, subtitle, author, date (empty = today), institute |
 | **Section** | Shown as an outline slide highlighting this section (like `\AtBeginSection`) | Heading, section and subsection names |
 | **Subsection** | Divider with section and subsection title | Either title |
 | **Content** | Normal slide with frame title | Title; add text, images, videos |

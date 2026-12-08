@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>CAI Slides Editor</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fira+Mono&family=Fira+Sans:ital,wght@0,300;0,400;0,500;0,600;1,400&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,300..800&family=Fira+Mono&family=Fira+Sans:ital,wght@0,300;0,400;0,500;0,600;1,400&display=swap">
 <link rel="stylesheet" href="template/cai-slides.css">
 <link rel="stylesheet" href="editor.css">
 </head>
@@ -109,6 +109,21 @@
 
 <input type="file" id="fileInput" hidden multiple>
 <div id="toast" class="toast"></div>
+
+<dialog id="newDeckDlg" class="dlg">
+  <form method="dialog" id="newDeckForm">
+    <h3>新建演示文稿</h3>
+    <label class="dlg-label" for="newDeckName">名称</label>
+    <input type="text" id="newDeckName" autocomplete="off" spellcheck="false">
+    <div class="dlg-hint" id="newDeckErr">字母、数字、中文、- 或 _</div>
+    <div class="dlg-label">模版</div>
+    <div class="tpl-grid" id="tplGrid"></div>
+    <div class="dlg-btns">
+      <button type="button" class="tb" id="newDeckCancel">取消</button>
+      <button type="submit" class="tb primary">创建</button>
+    </div>
+  </form>
+</dialog>
 
 <script src="template/cai-slides.js"></script>
 <script src="shared/render.js"></script>
