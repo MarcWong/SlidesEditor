@@ -31,7 +31,11 @@ the top bar (delete one in the right panel); the interface language is under **L
 | **LOCCI** | Styled after the [LOCCI site](https://computationalinteraction.github.io/locci/): grid paper, bold black Archivo titles, magenta accent, damped-curve motif on the title slide | Sample deck showing every slide type |
 
 A deck's template is stored in its JSON (`meta.template`; missing means CAI) and can be changed later
-in the right panel (**Deck → Template**); this changes only the styling, not the content. Templates
+in the right panel (**Deck → Template**); this changes only the styling, not the content. All
+templates keep the title bar and footer at the same height, so elements stay clear of them after a
+switch; coloured title text that would be hard to read on the new title bar (say, a pastel picked
+for CAI's blue bar, on LOCCI's light header) is shown in a darker or lighter shade of the same hue,
+while the deck keeps the original colour. Templates
 are CSS overrides in `template/cai-slides.css` (`.slide.theme-<name>`), plus the logos, fonts and
 starter text in `TEMPLATES` in `shared/render.js`.
 

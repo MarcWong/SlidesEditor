@@ -6,6 +6,78 @@
 (function () {
   const W = 1600, H = 900;
 
+  /* ---- Readable coloured text across templates ----
+     Text coloured for one template's title bar can vanish on another's (a
+     pastel picked for CAI's blue bar on LOCCI's light header). Where such
+     text has less than 3:1 contrast with its background, a CSS rule shows a
+     darker or lighter shade of the same hue instead. Only rules are added, so
+     the deck keeps its colours and switching back restores them.
+     Backgrounds per template; keep in sync with cai-slides.css. */
+  const SURFACES = {
+    cai:   { '.frametitle': '#004191', '.standout': '#2BA0B0' },
+    blank: { '.frametitle': '#FFFFFF', '.standout': '#FFFFFF' },
+    locci: { '.frametitle': '#E8ECEF', '.standout': '#0B1620' }
+  };
+  const toneRules = new Set();
+  const rgbOf = c => {
+    let m = /^#?([0-9a-f]{6})$/i.exec(c);
+    if (m) return [0, 2, 4].map(i => parseInt(m[1].slice(i, i + 2), 16));
+    m = /rgba?\(\s*(\d+)[,\s]+(\d+)[,\s]+(\d+)/i.exec(c);
+    return m ? [+m[1], +m[2], +m[3]] : null;
+  };
+  const lum = rgb => {
+    const [r, g, b] = rgb.map(v => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; });
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  };
+  const contrast = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
+  function hsl([r, g, b]) {
+    r /= 255; g /= 255; b /= 255;
+    const max = Math.max(r, g, b), min = Math.min(r, g, b), l = (max + min) / 2, d = max - min;
+    if (!d) return [0, 0, l];
+    const s = d / (1 - Math.abs(2 * l - 1));
+    const h = max === r ? ((g - b) / d + 6) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
+    return [h * 60, s, l];
+  }
+  function rgbFromHsl([h, s, l]) {
+    const f = n => { const k = (n + h / 30) % 12; return l - s * Math.min(l, 1 - l) * Math.max(-1, Math.min(k - 3, 9 - k, 1)); };
+    return [f(0), f(8), f(4)].map(v => Math.round(v * 255));
+  }
+  // A shade of rgb with at least 4.5:1 contrast against bg
+  function readable(rgb, bg) {
+    const [h, s] = hsl(rgb);
+    let l = hsl(rgb)[2], out = rgb;
+    const step = lum(bg) > 0.4 ? -0.02 : 0.02;
+    while (contrast(out, bg) < 4.5 && l > 0 && l < 1) {
+      l = Math.max(0, Math.min(1, l + step));
+      out = rgbFromHsl([h, s, l]);
+    }
+    return '#' + out.map(v => v.toString(16).padStart(2, '0')).join('');
+  }
+  function addToneRules(deck, theme) {
+    const surfaces = SURFACES[theme];
+    if (!surfaces) return;
+    const fresh = [];
+    for (const [sel, bgHex] of Object.entries(surfaces)) {
+      const bg = rgbOf(bgHex);
+      const scope = sel === '.standout' ? `.slide.theme-${theme}.standout` : `.slide.theme-${theme} ${sel}`;
+      deck.querySelectorAll(`.slide${sel === '.standout' ? '.standout' : ' ' + sel} [style*="color" i]`).forEach(el => {
+        const m = /(?:^|;)\s*color\s*:\s*([^;!]+)/i.exec(el.getAttribute('style') || '');
+        const rgb = m && rgbOf(el.style.color);
+        if (!rgb || contrast(rgb, bg) >= 3) return;
+        const rule = `${scope} [style*="${m[1].trim().replace(/["\\]/g, '\\$&')}" i] { color: ${readable(rgb, bg)} !important; }`;
+        if (!toneRules.has(rule)) { toneRules.add(rule); fresh.push(rule); }
+      });
+    }
+    if (!fresh.length || typeof document === 'undefined') return;
+    let st = document.getElementById('cai-tone');
+    if (!st) {
+      st = document.createElement('style');
+      st.id = 'cai-tone';
+      document.head.appendChild(st);
+    }
+    st.textContent = [...toneRules].join('\n');
+  }
+
   /* ---- Decorate a .deck element; returns its slides ---- */
   function build(deck) {
     const footerText = deck.dataset.footer || '';
@@ -111,6 +183,7 @@
       }
     });
 
+    addToneRules(deck, theme);
     deck.querySelectorAll('[data-today]').forEach(el => {
       el.textContent = new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' });
     });

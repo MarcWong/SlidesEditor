@@ -287,6 +287,9 @@ cite { font-style: normal; color: var(--pui-lightblue); }
 /* =====================================================================
    Templates. The runtime adds .theme-<name> (from data-theme on .deck) to
    every slide; CAI is the base style above, the others override it.
+   Elements are placed in slide coordinates, so every template keeps the
+   header (title bar + progress bar) at CAI's 103px and the footer where CAI
+   has it: a deck can switch templates without anything moving under them.
    ===================================================================== */
 
 /* ---------- blank: no branding, neutral greys ---------- */
@@ -306,7 +309,7 @@ cite { font-style: normal; color: var(--pui-lightblue); }
 }
 .theme-blank .frametitle {
   background: none; color: var(--text);
-  height: 120px; align-items: flex-end;
+  height: calc(var(--header-h) + var(--bar-h)); align-items: flex-end;   /* no progress bar */
   padding: 0 var(--margin-x) 10px;
   font-size: 46px; font-weight: 600;
 }
@@ -351,7 +354,7 @@ cite { font-style: normal; color: var(--pui-lightblue); }
 .theme-locci h3, .theme-locci strong, .theme-locci b { font-weight: 650; }
 .theme-locci .frametitle {
   background: none; color: var(--ink);
-  height: 128px; align-items: flex-end;
+  height: calc(var(--header-h) + var(--bar-h) - 3px); align-items: flex-end;   /* + 3px rule */
   padding: 0 var(--margin-x) 14px;
   font-size: 50px; font-weight: 750; letter-spacing: -0.02em;
   font-variation-settings: "wdth" 110;
