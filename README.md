@@ -26,7 +26,7 @@ the top bar (delete one in the right panel); the interface language is under **L
 
 | Template | Look | Starts with |
 | --- | --- | --- |
-| **CAI** | Blue title bar, CAI and University of Stuttgart logos, Fira Sans | Sample deck showing every slide type |
+| **CAI** | Blue title bar, CAI and University of Stuttgart logos, CAI group affiliation and website on the title slide, Fira Sans | Sample deck showing every slide type |
 | **Blank** | No logos or colours: dark text on white, plain titles, no progress bar | A title slide and one content slide |
 | **LOCCI** | Styled after the [LOCCI site](https://computationalinteraction.github.io/locci/): grid paper, bold black Archivo titles, magenta accent, damped-curve motif on the title slide | Sample deck showing every slide type |
 
@@ -48,7 +48,7 @@ the outline.
 
 | Type | Purpose | Edit by clicking |
 | --- | --- | --- |
-| **Title** | Title page (logos depend on the template) | Title, subtitle, author, date (empty = today), institute |
+| **Title** | Title page (logos and the CAI affiliation come from the template) | Title, subtitle, author, date (empty = today), institute (optional extra line) |
 | **Section** | Shown as an outline slide highlighting this section (like `\AtBeginSection`) | Heading, section and subsection names |
 | **Subsection** | Divider with section and subsection title | Either title |
 | **Content** | Normal slide with frame title | Title; add text, images, videos |

@@ -17,15 +17,16 @@
     '<line class="target" x1="0" y1="70" x2="1400" y2="70"/>' +
     '<path class="curve" d="M0,140 H380 C425,140 432,18 486,18 C540,18 548,112 600,112 C652,112 660,46 712,46 ' +
     'C764,46 772,82 824,82 C876,82 884,66 936,66 C980,66 990,70 1030,70 H1400"/></svg>';
+  // Part of the CAI template (like its logos): shown on CAI title slides only
+  const CAI_AFFILIATION = 'Collaborative Artificial Intelligence Group, University of Stuttgart<br>' +
+    '<a class="ext" href="https://www.collaborative-ai.org/" target="_blank">www.collaborative-ai.org</a>';
   const TEMPLATES = {
     cai: {
       label: 'CAI', fonts: FIRA, logo: 'figures/cai_logo_small_white.svg',
       titleGraphic: '<img src="figures/cai_logo_light.svg" alt="CAI"><img src="figures/USTUTT_logo.svg" alt="University of Stuttgart">',
-      docTitle: 'CAI Slides',
-      institute: 'Collaborative Artificial Intelligence Group, University of Stuttgart<br>' +
-        '<a class="ext" href="https://www.collaborative-ai.org/" target="_blank">www.collaborative-ai.org</a>'
+      docTitle: 'CAI Slides', institute: '', affiliation: CAI_AFFILIATION
     },
-    blank: { label: 'Blank', fonts: FIRA, logo: '', titleGraphic: '', docTitle: 'Slides', institute: 'Institution' },
+    blank: { label: 'Blank', fonts: FIRA, logo: '', titleGraphic: '', docTitle: 'Slides', institute: '' },
     locci: {
       label: 'LOCCI', fonts: 'family=Archivo:wdth,wght@62..125,300..800&family=Fira+Mono',
       logo: '', titleGraphic: TRACE, docTitle: 'LOCCI Slides',
@@ -84,6 +85,7 @@
           `<p class="author"${f('author')}>${s.author || ''}</p>` +
           `<p class="date"${f('date')}${s.date ? '' : ' data-today'}>${s.date || ''}</p>` +
           `<p class="institute"${f('institute')}>${s.institute || ''}</p>` +
+          (T.affiliation ? `<p class="institute affiliation">${T.affiliation}</p>` : '') +
           els + '</section>';
       case 'section':
         return `<div class="section"${appAttr}${s.outlineTitle ? ` data-outline-title="${esc(s.outlineTitle)}"` : ''} data-title="${esc(s.title)}" data-toc="${esc(s.toc || s.title)}"></div>`;
@@ -97,8 +99,14 @@
     }
   }
 
-  // Older decks marked one "appendix start"; convert that to per-slide flags
+  // Older decks marked one "appendix start"; convert that to per-slide flags.
+  // Older title slides held the CAI affiliation in the institute field; it is
+  // now part of the CAI template, so the field is emptied.
+  const plainText = h => String(h || '').replace(/<[^>]*>/g, ' ').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ').trim();
   function normalize(deck) {
+    deck.slides.forEach(s => {
+      if (s.type === 'title' && s.institute && plainText(s.institute) === plainText(CAI_AFFILIATION)) s.institute = '';
+    });
     if (deck.appendixStart !== undefined) {
       const i = deck.slides.findIndex(s => s.id === deck.appendixStart);
       if (i >= 0) deck.slides.slice(i).forEach(s => { s.appendix = true; });

@@ -260,6 +260,9 @@ cite { font-style: normal; color: var(--pui-lightblue); }
 .title-slide .author { font-size: 30px; margin: 0 0 18px; }
 .title-slide .date   { font-size: 30px; margin: 0 0 22px; }
 .title-slide .institute { font-size: 25px; line-height: 1.75; margin: 0; }
+.title-slide .institute + .affiliation { margin-top: 0.2em; }
+/* an empty institute field takes no space (the editor still shows it to click) */
+.title-slide .institute:empty:not([data-field]) { display: none; }
 
 /* ---------- Section page / outline ---------- */
 .slide.section-page { justify-content: center; align-items: center; }
