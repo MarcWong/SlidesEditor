@@ -67,11 +67,9 @@
     // deck panel
     '演示文稿': 'Deck', '页脚': 'Footer', '网页标题': 'Page title', '删除此演示文稿': 'Delete this deck',
     '快捷键': 'Shortcuts',
-    '⇧ 点击': '⇧ + click', '加选 / 减选元素': 'Add / remove from selection', '选中本页全部元素': 'Select all elements on the slide',
+    '⇧ 点击': '⇧ + click', '加选 / 减选元素': 'Add / remove from selection',
     '多个元素': 'Multiple elements',
     '拖动可一起移动；方向键微移，Delete 删除，⌘C / ⌘D 复制。': 'Drag to move them together; arrow keys nudge, Delete removes, ⌘C / ⌘D copy.',
-    '删除元素': 'Delete element', '方向键': 'Arrow keys',
-    '微移（⇧ ×10）；未选中时切换页': 'Nudge (⇧ ×10); change slide when nothing is selected',
     '复制元素 / 页面': 'Duplicate element / slide',
     '撤销 / 重做': 'Undo / redo', 'Alt 拖拽': 'Alt + drag', '关闭吸附': 'Disable snapping',
     '⇧ 缩放': '⇧ + resize', '切换锁定比例': 'Toggle aspect lock',

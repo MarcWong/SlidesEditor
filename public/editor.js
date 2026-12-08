@@ -786,9 +786,6 @@
   function keysPanel() {
     return group('keys', '快捷键', '', `<div class="keys">
       <kbd>⇧ 点击</kbd><span>加选 / 减选元素</span>
-      <kbd>⌘A</kbd><span>选中本页全部元素</span>
-      <kbd>Delete</kbd><span>删除元素</span>
-      <kbd>方向键</kbd><span>微移（⇧ ×10）；未选中时切换页</span>
       <kbd>⌘D</kbd><span>复制元素 / 页面</span>
       <kbd>⌘Z / ⇧⌘Z</kbd><span>撤销 / 重做</span>
       <kbd>Alt 拖拽</kbd><span>关闭吸附</span>
