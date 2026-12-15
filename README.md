@@ -87,14 +87,14 @@ Maths between `$…$` or `$$…$$` is rendered in the preview and exports, not i
 
 - **▶ Preview** opens the deck in a new tab.
 - **Export ▾**
+  - **Download single HTML**: everything in one file; large videos make it large.
+  - **Download ZIP**: a folder with `index.html`, the runtime, logos and media. Unzip and open
+    `index.html`, or share the ZIP.
+  - **Export as folder** (local server only): writes the ZIP's folder to `exports/<deck>-<date>-<time>/`.
   - **Export PDF…**: opens the deck in a new tab and, once fonts and media are loaded, the print
     dialog; choose **Save as PDF**. Each slide becomes one 16:9 page, step-by-step parts are all
     shown, hidden slides are left out and each video appears as its first frame. The tab closes
     afterwards.
-  - **Download ZIP**: a folder with `index.html`, the runtime, logos and media. Unzip and open
-    `index.html`, or share the ZIP.
-  - **Download single HTML**: everything in one file; large videos make it large.
-  - **Export as folder** (local server only): writes the same folder to `exports/<deck>-<date>-<time>/`.
 - Exports are snapshots: export again after editing. Fonts and maths load from a CDN, so without
   internet a system font is used and `$…$` stays as text.
 - Every export contains the deck data, so **Import** turns it back into an editable deck. Import also
