@@ -9,7 +9,8 @@
 <body>
 <!-- Presents preview.html?deck=<name>#<slide>: writes the same page an export
      contains, with the runtime from template/ and media from the deck's storage,
-     plus Esc to go back to the editor -->
+     plus Esc to go back to the editor. preview.html?deck=<name>&pdf opens the
+     print dialog (Save as PDF) once the page is ready, then closes the tab. -->
 <script src="shared/render.js"></script>
 <script src="store.js"></script>
 <script>
@@ -29,11 +30,21 @@ function backToEditor(name) {
   }, true);
 }
 
+// PDF export: print once images, fonts and video frames are ready
+function printThenClose() {
+  window.addEventListener('load', async () => {
+    await CAISlides.print();
+    window.close();                 // only closes a tab the editor opened
+  });
+}
+
 (async () => {
-  const name = new URLSearchParams(location.search).get('deck') || 'default';
+  const params = new URLSearchParams(location.search);
+  const name = params.get('deck') || 'default';
   const Store = await CAIStore.ready;
   const deck = (await Store.load(name)) || CAIRender.defaultDeck();
-  const hook = `<script>(${backToEditor})(${JSON.stringify(name).replace(/</g, '\\u003c')});<\/script>\n</body>`;
+  const hook = `<script>(${backToEditor})(${JSON.stringify(name).replace(/</g, '\\u003c')});` +
+    (params.has('pdf') ? `(${printThenClose})();` : '') + '<\/script>\n</body>';
   const html = CAIStore.withMedia(Store, CAIRender.pageHTML(deck, { base: 'template/' })).replace('</body>', () => hook);
   document.open();
   document.write(html);

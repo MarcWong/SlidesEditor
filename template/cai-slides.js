@@ -190,6 +190,45 @@
     return slides;
   }
 
+  /* ---- Printing / PDF: each video prints as its first frame ----
+     A printed <video> is often blank, so every video gets a canvas beside it
+     with its first frame, shown only in print. A separate muted copy of the
+     video loads the frame, so the one on the slide is left alone. */
+  function videoFrames(root) {
+    return Promise.all([...root.querySelectorAll('.el-video video')].map(v => {
+      if (v.dataset.frame) return null;          // drawn already
+      return new Promise(resolve => {
+        const copy = document.createElement('video');
+        copy.muted = true;
+        copy.preload = 'auto';
+        copy.playsInline = true;
+        let timer;
+        const finish = () => {
+          clearTimeout(timer);
+          copy.removeAttribute('src');
+          copy.load();                           // stop downloading the rest
+          resolve();
+        };
+        copy.addEventListener('loadeddata', () => {
+          if (copy.videoWidth) {
+            const c = document.createElement('canvas');
+            c.className = 'video-frame';
+            c.width = copy.videoWidth;
+            c.height = copy.videoHeight;
+            c.getContext('2d').drawImage(copy, 0, 0);
+            c.style.objectFit = v.style.objectFit || 'contain';
+            v.after(c);
+            v.dataset.frame = '1';
+          }
+          finish();
+        }, { once: true });
+        copy.addEventListener('error', finish, { once: true });
+        timer = setTimeout(finish, 20000);       // a video that will not load prints blank
+        copy.src = v.currentSrc || v.getAttribute('src');
+      });
+    }));
+  }
+
   /* ---- Presentation mode: scaling + navigation ---- */
   function init(deck) {
     const slides = build(deck);
@@ -237,7 +276,20 @@
       if (on) slides[cur].scrollIntoView({ block: 'center' });
     }
 
+    // Print (or save as PDF) once fonts and video frames are ready
+    async function printDeck() {
+      hud.textContent = 'Preparing to print…';
+      await Promise.all([document.fonts && document.fonts.ready, videoFrames(deck)]);
+      window.print();
+    }
+    CAISlides.print = printDeck;
+
     document.addEventListener('keydown', e => {
+      if ((e.metaKey || e.ctrlKey) && !e.altKey && e.key.toLowerCase() === 'p') {   // the browser's own print
+        e.preventDefault();
+        printDeck();
+        return;
+      }
       if (e.metaKey || e.ctrlKey || e.altKey) return;
       const k = e.key;
       if (['ArrowRight', 'ArrowDown', 'PageDown', ' ', 'Enter', 'n'].includes(k)) { e.preventDefault(); next(); }
@@ -248,7 +300,7 @@
       else if (k === 'Escape') toggleOverview(false);
       else if (k === 'f' || k === 'F') {
         document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
-      } else if (k === 'P') window.print();
+      } else if (k === 'P') printDeck();
     });
 
     deck.addEventListener('click', e => {

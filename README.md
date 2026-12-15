@@ -87,6 +87,10 @@ Maths between `$…$` or `$$…$$` is rendered in the preview and exports, not i
 
 - **▶ Preview** opens the deck in a new tab.
 - **Export ▾**
+  - **Export PDF…**: opens the deck in a new tab and, once fonts and media are loaded, the print
+    dialog; choose **Save as PDF**. Each slide becomes one 16:9 page, step-by-step parts are all
+    shown, hidden slides are left out and each video appears as its first frame. The tab closes
+    afterwards.
   - **Download ZIP**: a folder with `index.html`, the runtime, logos and media. Unzip and open
     `index.html`, or share the ZIP.
   - **Download single HTML**: everything in one file; large videos make it large.
@@ -103,10 +107,7 @@ Maths between `$…$` or `$$…$$` is rendered in the preview and exports, not i
 | `Home` / `End` | First / last slide |
 | `F` / `O` | Full screen / overview |
 | `Esc` | Close the overview; in **▶ Preview**, back to the editor at the current slide |
-| `Shift+P` | Print |
-
-**PDF:** print from Chrome or Edge, **Save as PDF**, margins **None**, **Background graphics** on;
-each slide becomes one 16:9 page.
+| `Shift+P` / `⌘P` | Print or save as PDF (videos print as their first frame) |
 
 ## Without a server
 

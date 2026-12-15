@@ -22,7 +22,8 @@
     '切换语言': 'Switch language',
     '导入已有项目': 'Import an existing project', '导入 ▾': 'Import ▾',
     '从文件导入（ZIP / HTML / JSON）…': 'From files (ZIP / HTML / JSON)…', '从文件夹导入…': 'From a folder…',
-    '下载 ZIP（可再次导入）': 'Download ZIP (can be imported again)',
+    '下载 ZIP': 'Download ZIP', '导出 PDF…': 'Export PDF…',
+    '在打印对话框中选择“另存为 PDF”': 'In the print dialog, choose “Save as PDF”',
     '浏览器存储': 'Browser storage',
     '未连接服务器：内容保存在此浏览器中。换电脑或清除网站数据前，请导出 ZIP 备份。':
       'No server: your work is stored in this browser. Download a ZIP as a backup before switching computers or clearing site data.',

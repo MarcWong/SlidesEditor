@@ -222,6 +222,7 @@ cite { font-style: normal; color: var(--pui-lightblue); }
 .el-text.v-caption { color: var(--muted); }
 .el-text.has-bg    { padding: 0.3em 0.5em; }     /* custom background colour */
 .el-image img, .el-video video { display: block; width: 100%; height: 100%; object-fit: contain; }
+.el-video .video-frame { display: none; width: 100%; height: 100%; }   /* first frame, for print */
 
 /* ---------- Footer ---------- */
 .footline {
@@ -445,6 +446,8 @@ body.overview .fragment { visibility: visible; }
   }
   .fragment { visibility: visible; }
   .hud { display: none !important; }
+  .el-video video:has(+ .video-frame) { display: none; }
+  .el-video .video-frame { display: block; }
 }
 
 /* ---------- HUD (slide counter, only on hover) ---------- */

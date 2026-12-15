@@ -1071,6 +1071,7 @@
         return;
       }
     }
+    if (b.dataset.export === 'pdf') return exportPdf();
     if (b.dataset.export) return doExport(b.dataset.export);
     if (b.dataset.import) return importProject(await pickFiles('.zip,.html,.htm,.json,image/*,video/*', true, b.dataset.import === 'folder'));
     if (b.dataset.lang) return setLang(b.dataset.lang);
@@ -1102,6 +1103,14 @@
     const shown = deck.slides.map((s, i) => i).filter(i => !deck.slides[i].hidden);
     if (shown.length) go(shown[clamp(d.slide, 0, shown.length - 1)]);
   });
+  // PDF: the preview page opens the print dialog (Save as PDF) once it is ready.
+  // The tab is opened at once, before saving, so the popup blocker allows it.
+  async function exportPdf() {
+    const w = window.open('about:blank', '_blank');
+    await flushAndSave();
+    w.location = `preview.html?deck=${encodeURIComponent(deckName)}&pdf`;
+    toast(t('在打印对话框中选择“另存为 PDF”'), 6000);
+  }
   async function doExport(kind) {
     await flushAndSave();
     status(t('正在导出…'));
