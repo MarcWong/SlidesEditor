@@ -36,19 +36,22 @@
   const templateOf = deck => (deck && deck.meta && TEMPLATES[deck.meta.template]) ? deck.meta.template : 'cai';
   const tplOf = deck => TEMPLATES[templateOf(deck)];
 
+  // Values that land in class and style attributes: numbers and known words only
+  const num = (v, d) => (v != null && v !== '' && Number.isFinite(+v) ? +v : d);
+  const word = (v, d) => (/^[a-z-]+$/i.test(v || '') ? v : d);
   function elementHTML(e) {
-    const pos = `left:${e.x}px;top:${e.y}px;width:${e.w}px;height:${e.h}px;`;
+    const pos = `left:${num(e.x, 0)}px;top:${num(e.y, 0)}px;width:${num(e.w, 100)}px;height:${num(e.h, 100)}px;`;
     const cls = e.fragment ? ' fragment' : '';
     const id = ` data-id="${esc(e.id)}"`;
     if (e.type === 'text') {
       const bg = /^#[0-9a-f]{6}$/i.test(e.bg || '') ? e.bg : '';   // optional box background
-      const style = pos + `font-size:${e.fontSize || 38}px;text-align:${e.align || 'left'};` + (bg ? `background:${bg};` : '');
-      return `<div class="el el-text v-${e.variant || 'plain'} va-${e.valign || 'top'}${bg ? ' has-bg' : ''}${cls}"${id} style="${style}">` +
+      const style = pos + `font-size:${num(e.fontSize, 38) || 38}px;text-align:${word(e.align, 'left')};` + (bg ? `background:${bg};` : '');
+      return `<div class="el el-text v-${word(e.variant, 'plain')} va-${word(e.valign, 'top')}${bg ? ' has-bg' : ''}${cls}"${id} style="${style}">` +
         `<div class="el-inner">${e.html || ''}</div></div>`;
     }
     if (e.type === 'image') {
       return `<div class="el el-image${cls}"${id} style="${pos}">` +
-        `<img src="${esc(e.src)}" alt="${esc(e.alt)}" style="object-fit:${e.fit || 'contain'}"></div>`;
+        `<img src="${esc(e.src)}" alt="${esc(e.alt)}" style="object-fit:${word(e.fit, 'contain')}"></div>`;
     }
     if (e.type === 'video') {
       const attrs = [
@@ -59,7 +62,7 @@
         'playsinline', 'preload="metadata"'
       ].filter(Boolean).join(' ');
       return `<div class="el el-video${cls}"${id} style="${pos}">` +
-        `<video src="${esc(e.src)}" ${attrs} style="object-fit:${e.fit || 'contain'}"></video></div>`;
+        `<video src="${esc(e.src)}" ${attrs} style="object-fit:${word(e.fit, 'contain')}"></video></div>`;
     }
     return '';
   }
@@ -128,7 +131,7 @@
   }
   function deckAttrs(deck) {
     const d = deckData(deck);
-    return `data-footer="${esc(d.footer)}" data-outline-title="${esc(d.outlineTitle)}" data-logo="${esc(d.logo)}" data-theme="${d.theme}"`;
+    return `data-footer="${esc(d.footer)}" data-outline-title="${esc(d.outlineTitle)}" data-logo="${esc(d.logo)}" data-theme="${esc(d.theme)}"`;
   }
 
   // figures/… and media/… paths a page references (data-logo is the title-bar
@@ -169,15 +172,15 @@
 <title>${esc(m.docTitle || tplOf(deck).docTitle)}</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?${tplOf(deck).fonts}&display=swap">
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css" integrity="sha512-fHwaWebuwA7NSF5Qg/af4UeDx9XqUpYpOGgubo3yWu+b2IQR4UeQwbb42Ti7gVAjNtVoI/I9TEoYeu9omwcC6g==" crossorigin="anonymous" referrerpolicy="no-referrer">
 ${css}
 </head>
 <body>
 <main class="deck" ${deckAttrs(deck)}>
 ${deckMarkup(deck, false)}</main>
 <script type="application/json" id="cai-deck">${data}<\/script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"><\/script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js"><\/script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js" integrity="sha512-LQNxIMR5rXv7o+b1l8+N1EZMfhG7iFZ9HhnbJkTp4zjNr5Wvst75AqUeFDxeRUa7l5vEDyUiAip//r+EFLLCyA==" crossorigin="anonymous" referrerpolicy="no-referrer"><\/script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js" integrity="sha512-iWiuBS5nt6r60fCz26Nd0Zqe0nbk1ZTIQbl3Kv7kYsX+yKMUFHzjaH2+AnM6vp2Xs+gNmaBAVWJjSmuPw76Efg==" crossorigin="anonymous" referrerpolicy="no-referrer"><\/script>
 ${js}
 <script>
   if (window.renderMathInElement) renderMathInElement(document.body, {

@@ -43,16 +43,26 @@
     window.addEventListener('pointerup', up);
   }
 
+  // Screen-reader announcement: ariaNotify where available, else the live region
+  function announce(msg) {
+    if ('ariaNotify' in document) return document.ariaNotify(msg);
+    const live = $('#announce');
+    live.textContent = '';
+    requestAnimationFrame(() => { live.textContent = msg; });
+  }
   let toastTimer;
   function toast(msg, ms = 2600) {
     const t = $('#toast');
-    t.textContent = msg; t.classList.add('show');
+    t.textContent = msg;
+    if (!t.matches(':popover-open')) t.showPopover();
+    announce(msg);
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => t.classList.remove('show'), ms);
+    toastTimer = setTimeout(() => t.hidePopover(), ms);
   }
   function status(msg, err) {
     const s = $('#status');
     s.textContent = msg; s.classList.toggle('err', !!err);
+    if (err) announce(msg);
   }
 
   /* ================= Persistence ================= */
@@ -580,7 +590,7 @@
   // Copies of elements (from this slide or the clipboard), offset and selected
   function duplicateEls(list) {
     if (!canHoldElements()) return;
-    const copies = list.map(src => ({ ...JSON.parse(JSON.stringify(src)), id: R.uid(), x: src.x + 30, y: src.y + 30 }));
+    const copies = list.map(src => ({ ...structuredClone(src), id: R.uid(), x: src.x + 30, y: src.y + 30 }));
     change(() => { curSlide().elements.push(...copies); setSel(copies.map(c => c.id)); });
   }
   // Layer order of the selected elements; several move together and keep their order
@@ -607,7 +617,7 @@
     refresh();
   }
   function cloneSlide(s) {
-    const c = JSON.parse(JSON.stringify(s));
+    const c = structuredClone(s);
     c.id = R.uid();
     (c.elements || []).forEach(e => { e.id = R.uid(); });
     return c;
@@ -984,6 +994,7 @@
     if (hex) { pick = hexToHsv(hex); syncPicker(true); }
   });
   panel.addEventListener('keydown', e => {
+    if (e.isComposing || e.keyCode === 229) return;   // Enter confirms an IME candidate
     if (e.key === 'Enter' && e.target.matches('.colorpick .hex')) {
       e.preventDefault();
       commitHex(e.target);
@@ -1046,16 +1057,78 @@
     // keep the text selection while clicking formatting buttons
     if (e.target.closest('[data-exec]')) e.preventDefault();
   });
-  // Dropdown menus (top bar and sidebar): a [data-menu] button toggles its menu;
-  // any other click closes open menus
-  const closeMenus = () => $$('.menu.open').forEach(m => m.classList.remove('open'));
+  /* Dropdown menus (top bar and sidebar). Each is a popover after its trigger
+     (commandfor / command="toggle-popover"): the browser opens and closes it on
+     click, Enter and Space, and closes it on Esc or a click outside, returning
+     focus to the trigger. Here: keyboard opens enter the menu, arrow keys,
+     aria-expanded, closing after a command, and placement without anchor positioning. */
+  const menuPops = $$('.menu-pop[popover]');
+  const triggerOf = m => document.querySelector(`[commandfor="${m.id}"]`);
+  const menuItems = m => $$('button', m).filter(b => !b.hidden && !b.disabled);
+  const nativeMenus = 'commandForElement' in HTMLButtonElement.prototype && CSS.supports('position-area: block-end');
+  if (!nativeMenus) document.documentElement.classList.add('js-menus');
+  function placeMenu(m, trig) {
+    const r = trig.getBoundingClientRect(), w = m.offsetWidth, h = m.offsetHeight;
+    let left = m.classList.contains('right') ? r.right - w : r.left;
+    left = clamp(left, 4, innerWidth - w - 4);
+    const top = r.bottom + h + 4 <= innerHeight ? r.bottom : Math.max(4, r.top - h - 8);
+    Object.assign(m.style, { left: left + 'px', top: top + 'px' });
+  }
+  let pointerOpen = false, enterOnOpen = null;
+  document.addEventListener('pointerdown', e => { pointerOpen = !!e.target.closest('[aria-haspopup="menu"]'); }, true);
+  document.addEventListener('keydown', () => { pointerOpen = false; }, true);
+  menuPops.forEach(m => {
+    const trig = triggerOf(m);
+    m.addEventListener('toggle', e => {
+      const open = e.newState === 'open';
+      trig.setAttribute('aria-expanded', open);
+      if (!open) return;
+      if (!nativeMenus) placeMenu(m, trig);
+      if (!pointerOpen || enterOnOpen === m) menuItems(m)[0]?.focus();
+      enterOnOpen = null;
+    });
+    // ArrowDown on the trigger opens the menu (if closed) and enters it
+    trig.addEventListener('keydown', e => {
+      if (e.key !== 'ArrowDown') return;
+      e.preventDefault(); e.stopPropagation();
+      if (m.matches(':popover-open')) menuItems(m)[0]?.focus();
+      else { enterOnOpen = m; trig.click(); }
+    });
+    // Up / Down / Home / End move between items (native focusgroup does this where supported)
+    const group = $('[focusgroup]', m);
+    if (!('focusGroup' in HTMLElement.prototype)) {
+      group.setAttribute('role', 'menu');
+      $$('button:not([role])', group).forEach(b => b.setAttribute('role', 'menuitem'));
+    }
+    m.addEventListener('keydown', e => {
+      if (e.key === 'Tab') { m.hidePopover(); return; }
+      if (!['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(e.key)) return;
+      e.stopPropagation();          // not the editor's slide / element arrow keys
+      if ('focusGroup' in HTMLElement.prototype) return;
+      const items = menuItems(m), i = items.indexOf(document.activeElement);
+      if (i < 0) return;
+      e.preventDefault();
+      const n = e.key === 'Home' ? 0 : e.key === 'End' ? items.length - 1 :
+        (i + (e.key === 'ArrowUp' ? -1 : 1) + items.length) % items.length;
+      items[n].focus();
+    });
+    // Hover follows focus, so hover and keyboard highlight one item
+    m.addEventListener('pointermove', e => {
+      const b = e.target.closest('button');
+      if (b && b !== document.activeElement && !b.disabled) b.focus({ preventScroll: true });
+    });
+  });
+  // A command closes its menu (the language choice keeps it open to show the tick);
+  // focus moving out of a menu closes it too
   document.addEventListener('click', e => {
-    const opener = e.target.closest('[data-menu]');
-    const menu = opener && opener.closest('.menu');
-    const wasOpen = menu && menu.classList.contains('open');
-    closeMenus();
-    if (menu && !wasOpen) menu.classList.add('open');
+    const b = e.target.closest('.menu-pop button');
+    if (b && b.getAttribute('role') !== 'menuitemradio') b.closest('.menu-pop').hidePopover();
   }, true);
+  document.addEventListener('focusin', e => {
+    menuPops.forEach(m => {
+      if (m.matches(':popover-open') && !m.contains(e.target) && e.target !== triggerOf(m)) m.hidePopover();
+    });
+  });
 
   document.querySelector('.topbar').addEventListener('click', async e => {
     const b = e.target.closest('button');
@@ -1127,6 +1200,9 @@
 
   /* ================= Keyboard / clipboard / drop ================= */
   document.addEventListener('keydown', e => {
+    // Keys pressed while an input method (Chinese, Japanese, …) is composing
+    // belong to it: Enter picks a candidate, Esc cancels it
+    if (e.isComposing || e.keyCode === 229) return;
     const mod = e.metaKey || e.ctrlKey, k = e.key;
     const a = document.activeElement;
     const typing = a && (a.isContentEditable || isFormField(a));
@@ -1464,8 +1540,7 @@
     nameIn.value = '';
     showNameState('');
     renderTemplates();
-    dlg.showModal();
-    nameIn.focus();
+    dlg.showModal();               // the name field has autofocus
   };
   $('#tplGrid').addEventListener('click', e => {
     const c = e.target.closest('.tpl-card');
@@ -1474,7 +1549,6 @@
     $$('#tplGrid .tpl-card').forEach(x => x.classList.toggle('on', x === c));
   });
   nameIn.addEventListener('input', () => showNameState(nameIn.value.trim() && nameProblem(nameIn.value.trim())));
-  $('#newDeckCancel').onclick = () => dlg.close();
   $('#newDeckForm').addEventListener('submit', async e => {
     e.preventDefault();
     const name = nameIn.value.trim(), problem = nameProblem(name);
@@ -1534,7 +1608,7 @@
   /* ================= Language ================= */
   function renderLang() {
     $('#langLabel').textContent = I18N.lang === 'en' ? 'Language' : '中文';
-    $$('#langMenu [data-lang]').forEach(b => b.classList.toggle('on', b.dataset.lang === I18N.lang));
+    $$('#langMenu [data-lang]').forEach(b => b.setAttribute('aria-checked', b.dataset.lang === I18N.lang));
     I18N.apply(document.body);
   }
   function setLang(l) {

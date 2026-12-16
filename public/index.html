@@ -17,10 +17,12 @@
     <select id="deckSel" title="切换演示文稿"></select>
     <button class="tb" id="newDeck" title="新建演示文稿">新建</button>
     <div class="menu">
-      <button class="tb" data-menu title="导入已有项目">导入 ▾</button>
-      <div class="menu-pop">
-        <button data-import="files">从文件导入（ZIP / HTML / JSON）…</button>
-        <button data-import="folder">从文件夹导入…</button>
+      <button type="button" class="tb" data-menu title="导入已有项目" id="importBtn" aria-haspopup="menu" aria-expanded="false" commandfor="importMenu" command="toggle-popover">导入</button>
+      <div class="menu-pop" id="importMenu" popover>
+        <div focusgroup="menu nomemory" aria-labelledby="importBtn">
+          <button type="button" data-import="files">从文件导入（ZIP / HTML / JSON）…</button>
+          <button type="button" data-import="folder">从文件夹导入…</button>
+        </div>
       </div>
     </div>
   </div>
@@ -28,17 +30,21 @@
   <div class="tgroup">
     <button class="tb" data-cmd="addText" data-insert title="插入文本框">＋ 文本</button>
     <div class="menu">
-      <button class="tb" data-menu data-insert title="插入图片">＋ 图片 ▾</button>
-      <div class="menu-pop">
-        <button data-cmd="addImage">从文件上传…</button>
-        <button data-cmd="addImageUrl">使用网址…</button>
+      <button type="button" class="tb" data-menu data-insert title="插入图片" id="imageBtn" aria-haspopup="menu" aria-expanded="false" commandfor="imageMenu" command="toggle-popover">＋ 图片</button>
+      <div class="menu-pop" id="imageMenu" popover>
+        <div focusgroup="menu nomemory" aria-labelledby="imageBtn">
+          <button type="button" data-cmd="addImage">从文件上传…</button>
+          <button type="button" data-cmd="addImageUrl">使用网址…</button>
+        </div>
       </div>
     </div>
     <div class="menu">
-      <button class="tb" data-menu data-insert title="插入视频">＋ 视频 ▾</button>
-      <div class="menu-pop">
-        <button data-cmd="addVideo">从文件上传…</button>
-        <button data-cmd="addVideoUrl">使用网址…</button>
+      <button type="button" class="tb" data-menu data-insert title="插入视频" id="videoBtn" aria-haspopup="menu" aria-expanded="false" commandfor="videoMenu" command="toggle-popover">＋ 视频</button>
+      <div class="menu-pop" id="videoMenu" popover>
+        <div focusgroup="menu nomemory" aria-labelledby="videoBtn">
+          <button type="button" data-cmd="addVideo">从文件上传…</button>
+          <button type="button" data-cmd="addVideoUrl">使用网址…</button>
+        </div>
       </div>
     </div>
   </div>
@@ -62,21 +68,27 @@
   <div class="spacer"></div>
   <span id="status" class="status"></span>
   <span id="modeBadge" class="mode-badge" hidden title="未连接服务器：内容保存在此浏览器中。换电脑或清除网站数据前，请导出 ZIP 备份。">浏览器存储</span>
-  <div class="menu" id="langMenu">
-    <button class="tb lang" data-menu title="切换语言"><span id="langLabel"></span> ▾</button>
-    <div class="menu-pop right">
-      <button data-lang="en"><span class="check"></span>English</button>
-      <button data-lang="zh"><span class="check"></span>简体中文</button>
+  <div class="menu">
+    <button type="button" class="tb lang" data-menu title="切换语言" id="langBtn" aria-haspopup="menu" aria-expanded="false" commandfor="langMenu" command="toggle-popover"><span id="langLabel"></span></button>
+    <div class="menu-pop right" id="langMenu" popover>
+      <div focusgroup="menu nomemory" aria-labelledby="langBtn">
+        <div role="group" aria-label="切换语言">
+          <button type="button" role="menuitemradio" aria-checked="false" data-lang="en">English</button>
+          <button type="button" role="menuitemradio" aria-checked="false" data-lang="zh">简体中文</button>
+        </div>
+      </div>
     </div>
   </div>
   <button class="tb" id="previewBtn" title="在新标签页中播放">▶ 预览</button>
   <div class="menu">
-    <button class="tb primary" data-menu>导出 ▾</button>
-    <div class="menu-pop right">
-      <button data-export="single">下载单文件 HTML（媒体内嵌）</button>
-      <button data-export="zip">下载 ZIP</button>
-      <button data-export="folder" hidden>导出为文件夹（exports/）</button>
-      <button data-export="pdf">导出 PDF…</button>
+    <button type="button" class="tb primary" data-menu id="exportBtn" aria-haspopup="menu" aria-expanded="false" commandfor="exportMenu" command="toggle-popover">导出</button>
+    <div class="menu-pop right" id="exportMenu" popover>
+      <div focusgroup="menu nomemory" aria-labelledby="exportBtn">
+        <button type="button" data-export="single">下载单文件 HTML（媒体内嵌）</button>
+        <button type="button" data-export="zip">下载 ZIP</button>
+        <button type="button" data-export="folder" hidden>导出为文件夹（exports/）</button>
+        <button type="button" data-export="pdf">导出 PDF…</button>
+      </div>
     </div>
   </div>
 </header>
@@ -86,13 +98,15 @@
     <div class="side-head">
       <span>幻灯片</span>
       <div class="menu">
-        <button class="tb small" data-menu>＋ 新建页 ▾</button>
-        <div class="menu-pop">
-          <button data-add-slide="title">标题页</button>
-          <button data-add-slide="section">章节页</button>
-          <button data-add-slide="subsection">小节页</button>
-          <button data-add-slide="content">内容页</button>
-          <button data-add-slide="standout">感谢页</button>
+        <button type="button" class="tb small" data-menu id="addSlideBtn" aria-haspopup="menu" aria-expanded="false" commandfor="addSlideMenu" command="toggle-popover">＋ 新建页</button>
+        <div class="menu-pop" id="addSlideMenu" popover>
+          <div focusgroup="menu nomemory" aria-labelledby="addSlideBtn">
+            <button type="button" data-add-slide="title">标题页</button>
+            <button type="button" data-add-slide="section">章节页</button>
+            <button type="button" data-add-slide="subsection">小节页</button>
+            <button type="button" data-add-slide="content">内容页</button>
+            <button type="button" data-add-slide="standout">感谢页</button>
+          </div>
         </div>
       </div>
     </div>
@@ -109,23 +123,31 @@
 </div>
 
 <input type="file" id="fileInput" hidden multiple>
-<div id="toast" class="toast"></div>
+<div role="region" aria-label="通知">
+  <div id="toast" class="toast" popover="manual"></div>
+  <div id="announce" class="visually-hidden" aria-live="polite"></div>
+</div>
 
-<dialog id="newDeckDlg" class="dlg">
-  <form method="dialog" id="newDeckForm">
-    <h3>新建演示文稿</h3>
+<dialog id="newDeckDlg" class="dlg" aria-labelledby="newDeckTitle">
+  <form id="newDeckForm">
+    <h3 id="newDeckTitle">新建演示文稿</h3>
     <label class="dlg-label" for="newDeckName">名称</label>
-    <input type="text" id="newDeckName" autocomplete="off" spellcheck="false">
+    <input type="text" id="newDeckName" autocomplete="off" spellcheck="false" autofocus>
     <div class="dlg-hint" id="newDeckErr">字母、数字、中文、- 或 _</div>
     <div class="dlg-label">模版</div>
     <div class="tpl-grid" id="tplGrid"></div>
     <div class="dlg-btns">
-      <button type="button" class="tb" id="newDeckCancel">取消</button>
+      <button type="button" class="tb" commandfor="newDeckDlg" command="close">取消</button>
       <button type="submit" class="tb primary">创建</button>
     </div>
   </form>
 </dialog>
 
+<script>
+// Older browsers: load the Invoker Commands / Popover polyfills only when missing
+if (!('commandForElement' in HTMLButtonElement.prototype)) import('https://esm.run/invokers-polyfill@1.0.5');
+if (!Object.hasOwn(HTMLElement.prototype, 'popover')) import('https://esm.run/@oddbird/popover-polyfill@0.7.3');
+</script>
 <script src="template/cai-slides.js"></script>
 <script src="shared/render.js"></script>
 <script src="store.js"></script>

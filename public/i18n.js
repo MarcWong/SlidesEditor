@@ -6,8 +6,8 @@
     // top bar
     '新建': 'New', '切换演示文稿': 'Switch deck', '新建演示文稿': 'New deck',
     '＋ 文本': '＋ Text', '插入文本框': 'Insert text box',
-    '＋ 图片 ▾': '＋ Image ▾', '插入图片': 'Insert image',
-    '＋ 视频 ▾': '＋ Video ▾', '插入视频': 'Insert video',
+    '＋ 图片': '＋ Image', '插入图片': 'Insert image',
+    '＋ 视频': '＋ Video', '插入视频': 'Insert video',
     '从文件上传…': 'Upload file…', '使用网址…': 'From URL…',
     '加粗 (⌘B)': 'Bold (⌘B)', '斜体 (⌘I)': 'Italic (⌘I)', '下划线 (⌘U)': 'Underline (⌘U)',
     '项目符号列表': 'Bulleted list', '编号列表': 'Numbered list',
@@ -17,10 +17,10 @@
     'PUI 蓝': 'PUI blue', 'CAI 青': 'CAI teal', '强调橙': 'Alert orange', '灰色': 'Grey',
     '清除格式': 'Clear formatting', '撤销 (⌘Z)': 'Undo (⌘Z)', '重做 (⇧⌘Z)': 'Redo (⇧⌘Z)',
     '▶ 预览': '▶ Preview', '在新标签页中播放': 'Present in a new tab',
-    '导出 ▾': 'Export ▾', '导出为文件夹（exports/）': 'Export as folder (exports/)',
+    '导出': 'Export', '导出为文件夹（exports/）': 'Export as folder (exports/)',
     '下载单文件 HTML（媒体内嵌）': 'Download single HTML (media inlined)',
     '切换语言': 'Switch language',
-    '导入已有项目': 'Import an existing project', '导入 ▾': 'Import ▾',
+    '导入已有项目': 'Import an existing project', '导入': 'Import', '通知': 'Notifications',
     '从文件导入（ZIP / HTML / JSON）…': 'From files (ZIP / HTML / JSON)…', '从文件夹导入…': 'From a folder…',
     '下载 ZIP': 'Download ZIP', '导出 PDF…': 'Export PDF…',
     '在打印对话框中选择“另存为 PDF”': 'In the print dialog, choose “Save as PDF”',
@@ -28,7 +28,7 @@
     '未连接服务器：内容保存在此浏览器中。换电脑或清除网站数据前，请导出 ZIP 备份。':
       'No server: your work is stored in this browser. Download a ZIP as a backup before switching computers or clearing site data.',
     // sidebar
-    '幻灯片': 'Slides', '＋ 新建页 ▾': '＋ New slide ▾',
+    '幻灯片': 'Slides', '＋ 新建页': '＋ New slide',
     '内容页': 'Content', '章节页': 'Section', '小节页': 'Subsection',
     '标题页': 'Title', '感谢页': 'Thank you',
     '不编号': 'Unnumbered',
@@ -120,14 +120,16 @@
       const src = orig.get(n), key = src.trim();
       n.nodeValue = lang === 'en' ? src.replace(key, EN[key]) : src;
     }
-    root.querySelectorAll('[title]').forEach(el => {
-      if (el.closest('#stage')) return;
-      if (!el.dataset.zhTitle) {
-        if (!EN[el.title]) return;
-        el.dataset.zhTitle = el.title;
-      }
-      el.title = t(el.dataset.zhTitle);
-    });
+    for (const [attr, key] of [['title', 'zhTitle'], ['aria-label', 'zhLabel']]) {
+      root.querySelectorAll(`[${attr}]`).forEach(el => {
+        if (el.closest('#stage')) return;
+        if (!el.dataset[key]) {
+          if (!EN[el.getAttribute(attr)]) return;
+          el.dataset[key] = el.getAttribute(attr);
+        }
+        el.setAttribute(attr, t(el.dataset[key]));
+      });
+    }
   }
 
   function set(l) {

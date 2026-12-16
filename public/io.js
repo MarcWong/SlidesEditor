@@ -126,6 +126,58 @@
   }
 
   /* ---------------- Import ---------------- */
+  // Imported decks are untrusted: their HTML fields go into the editor's page, so
+  // they keep only text markup (no scripts, event handlers, frames, forms or
+  // javascript: links). The Sanitizer API does this where available; elsewhere
+  // the same allowlist is applied to an inert parsed copy.
+  const SAFE_ELEMENTS = ['p', 'div', 'span', 'br', 'hr', 'b', 'strong', 'i', 'em', 'u', 's', 'strike', 'sub', 'sup',
+    'small', 'mark', 'code', 'pre', 'kbd', 'blockquote', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'ul', 'ol', 'li', 'a', 'font',
+    'table', 'caption', 'colgroup', 'col', 'thead', 'tbody', 'tfoot', 'tr', 'td', 'th', 'dl', 'dt', 'dd'];
+  // Other text containers are unwrapped (their text stays); anything else is dropped
+  const UNWRAP = ['section', 'article', 'header', 'footer', 'main', 'nav', 'aside', 'figure', 'figcaption', 'label',
+    'center', 'big', 'abbr', 'cite', 'q', 'dfn', 'time', 'ins', 'del', 'tt', 'var', 'samp', 'bdi', 'bdo', 'wbr', 'details', 'summary'];
+  const SAFE_ATTRS = ['style', 'class', 'title', 'lang', 'dir', 'href', 'target', 'start', 'type', 'color', 'face', 'size',
+    'colspan', 'rowspan', 'align', 'span'];
+  const SAFE_URL = /^(https?:|mailto:|#|\/|\.\/|[^:]*$)/i;
+  function sanitizeHTML(html) {
+    if (typeof html !== 'string' || !/[<&]/.test(html)) return typeof html === 'string' ? html : '';
+    let root;
+    if ('setHTML' in Element.prototype) {
+      root = document.createElement('div');
+      root.setHTML(html, { sanitizer: { elements: SAFE_ELEMENTS, replaceWithChildrenElements: UNWRAP, attributes: SAFE_ATTRS } });
+    } else {
+      root = new DOMParser().parseFromString(html, 'text/html').body;
+      const walk = node => {
+        for (const c of [...node.children]) {
+          if (!SAFE_ELEMENTS.includes(c.localName)) {
+            if (UNWRAP.includes(c.localName)) { walk(c); c.replaceWith(...c.childNodes); }
+            else c.remove();
+            continue;
+          }
+          for (const a of [...c.attributes]) if (!SAFE_ATTRS.includes(a.name)) c.removeAttribute(a.name);
+          walk(c);
+        }
+      };
+      walk(root);
+    }
+    root.querySelectorAll('[href]').forEach(a => { if (!SAFE_URL.test(a.getAttribute('href').trim())) a.removeAttribute('href'); });
+    root.querySelectorAll('[style]').forEach(el => {        // no url(…): nothing is fetched from a deck's text
+      if (/url\s*\(|expression|@import/i.test(el.getAttribute('style'))) el.removeAttribute('style');
+    });
+    return root.innerHTML;
+  }
+  const HTML_FIELDS = ['title', 'subtitle', 'author', 'date', 'institute', 'text'];
+  function sanitizeDeck(deck) {
+    for (const s of deck.slides) {
+      if (!s || typeof s !== 'object') continue;
+      for (const k of HTML_FIELDS) if (k in s) s[k] = sanitizeHTML(s[k]);
+      if (!Array.isArray(s.elements)) { delete s.elements; continue; }
+      s.elements = s.elements.filter(e => e && typeof e === 'object');
+      for (const e of s.elements) if ('html' in e) e.html = sanitizeHTML(e.html);
+    }
+    return deck;
+  }
+
   const IS_MEDIA = /\.(png|jpe?g|gif|webp|avif|svg|mp4|m4v|webm|ogv|mov)$/i;
 
   // files (from a picker, a folder picker or a drop) → [{ name, deck, media: Map(file name → Blob) }]
@@ -158,7 +210,7 @@
         decks.push({ name, deck: d });
       }
     }
-    return decks.map(d => ({ ...d, media }));
+    return decks.map(d => ({ ...d, deck: sanitizeDeck(d.deck), media }));
   }
 
   // A single-file export carries its media as data: URLs; map them back to the deck's media/… paths
@@ -175,5 +227,5 @@
 
   const isProjectFile = f => /\.(json|zip|html?)$/i.test(f.name);
 
-  window.CAIIO = { exportZip, exportSingle, readProject, isProjectFile, baseName, MIME, ext };
+  window.CAIIO = { exportZip, exportSingle, readProject, sanitizeHTML, isProjectFile, baseName, MIME, ext };
 })();
