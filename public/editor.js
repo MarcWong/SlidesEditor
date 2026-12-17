@@ -61,13 +61,13 @@
   }
   function status(msg, err) {
     const s = $('#status');
-    s.textContent = msg; s.classList.toggle('err', !!err);
+    s.textContent = msg; s.classList.toggle('err', !!err); s.classList.remove('saved');
     if (err) announce(msg);
   }
 
   /* ================= Persistence ================= */
   let saveTimer = null, dirty = false;
-  const showSaveState = () => status(dirty ? t('未保存…') : t('已保存'));
+  const showSaveState = () => { status(dirty ? t('未保存…') : t('已保存')); $('#status').classList.toggle('saved', !dirty); };
   function scheduleSave() {
     dirty = true; showSaveState();
     clearTimeout(saveTimer);
@@ -135,7 +135,7 @@
   const SLIDE_TYPES = [['title', '标题页'], ['section', '章节页'], ['subsection', '小节页'], ['content', '内容页'], ['standout', '感谢页']];
   const TYPE_LABEL = Object.fromEntries(SLIDE_TYPES.filter(([k]) => k !== 'content'));   // thumbnail badges
 
-  const EYE = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">' +
+  const EYE = '<svg class="icon sm" viewBox="0 0 24 24" aria-hidden="true">' +
     '<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path class="slash" d="M4 4l16 16"/></svg>';
 
   function renderThumbs() {
@@ -147,9 +147,9 @@
       th.dataset.index = i;
       th.innerHTML = `<div class="tnum">${i + 1}</div><div class="tbox"><div class="tscale"></div></div>` +
         '<div class="tacts">' +
-        `<button data-tact="hide" class="${s.hidden ? 'on' : ''}" title="${s.hidden ? '取消隐藏' : '隐藏此页（预览和导出时跳过）'}">${EYE}</button>` +
-        '<button data-tact="dup" title="复制此页">⧉</button>' +
-        '<button data-tact="del" title="删除此页">✕</button></div>';
+        `<button type="button" data-tact="hide" class="${s.hidden ? 'on' : ''}" aria-pressed="${!!s.hidden}" title="${s.hidden ? '取消隐藏' : '隐藏此页（预览和导出时跳过）'}">${EYE}</button>` +
+        '<button type="button" data-tact="dup" title="复制此页"><svg class="icon sm" aria-hidden="true"><use href="#i-copy"/></svg></button>' +
+        '<button type="button" data-tact="del" title="删除此页"><svg class="icon sm" aria-hidden="true"><use href="#i-trash"/></svg></button></div>';
       if (s.hidden) th.classList.add('is-hidden');
       const clone = sd.cloneNode(true);
       clone.classList.add('active');
@@ -703,7 +703,7 @@
   const options = (list, current) =>
     list.map(([v, l]) => `<option value="${v}" ${current === v ? 'selected' : ''}>${l}</option>`).join('');
   const seg = (key, cur, opts) => `<span class="seg">${opts.map(([v, l]) =>
-    `<button data-set="${key}" data-val="${v}" class="${cur === v ? 'on' : ''}">${l}</button>`).join('')}</span>`;
+    `<button type="button" data-set="${key}" data-val="${v}" class="${cur === v ? 'on' : ''}" aria-pressed="${cur === v}">${l}</button>`).join('')}</span>`;
   // Collapsible panel section; which sections are folded is remembered per browser
   const FOLD_KEY = 'cai-editor-folded';
   let folded = {};
@@ -885,8 +885,8 @@
   function colorPickerHTML(scope) {
     return `<div class="colorpick" data-scope="${scope}">
       ${scope === 'el' ? `<div class="row"><label>颜色</label><span class="seg">
-        <button data-cpmode="text" class="${pickTarget === 'text' ? 'on' : ''}">文字</button>
-        <button data-cpmode="bg" class="${pickTarget === 'bg' ? 'on' : ''}">背景</button></span></div>` : ''}
+        <button type="button" data-cpmode="text" class="${pickTarget === 'text' ? 'on' : ''}" aria-pressed="${pickTarget === 'text'}">文字</button>
+        <button type="button" data-cpmode="bg" class="${pickTarget === 'bg' ? 'on' : ''}" aria-pressed="${pickTarget === 'bg'}">背景</button></span></div>` : ''}
       <div class="cp-swatches">${SWATCHES.map(([c, n]) =>
         `<button class="sw" data-color="${c}" style="background:${c}" title="${n}"></button>`).join('')}</div>
       <div class="sv"><div class="sv-knob"></div></div>
@@ -1514,6 +1514,7 @@
       const b = document.createElement('button');
       b.type = 'button';
       b.className = 'tpl-card' + (id === newTpl ? ' on' : '');
+      b.setAttribute('aria-pressed', id === newTpl);
       b.dataset.tpl = id;
       b.innerHTML = '<div class="tpl-prev"></div>' +
         `<div class="tpl-name">${R.TEMPLATES[id].label}</div><div class="tpl-desc">${TEMPLATE_DESC[id]}</div>`;
@@ -1546,7 +1547,7 @@
     const c = e.target.closest('.tpl-card');
     if (!c) return;
     newTpl = c.dataset.tpl;
-    $$('#tplGrid .tpl-card').forEach(x => x.classList.toggle('on', x === c));
+    $$('#tplGrid .tpl-card').forEach(x => { x.classList.toggle('on', x === c); x.setAttribute('aria-pressed', x === c); });
   });
   nameIn.addEventListener('input', () => showNameState(nameIn.value.trim() && nameProblem(nameIn.value.trim())));
   $('#newDeckForm').addEventListener('submit', async e => {
@@ -1607,7 +1608,7 @@
 
   /* ================= Language ================= */
   function renderLang() {
-    $('#langLabel').textContent = I18N.lang === 'en' ? 'Language' : '中文';
+    $('#langLabel').textContent = I18N.lang === 'en' ? 'EN' : '中文';
     $$('#langMenu [data-lang]').forEach(b => b.setAttribute('aria-checked', b.dataset.lang === I18N.lang));
     I18N.apply(document.body);
   }

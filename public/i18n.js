@@ -16,7 +16,7 @@
     '颜色': 'Colour', '文字': 'Text', '背景': 'Background', '无背景': 'No background', '点击别处或按 Enter 应用': 'Applied when you click elsewhere or press Enter', '无效的颜色值': 'Invalid colour value',
     'PUI 蓝': 'PUI blue', 'CAI 青': 'CAI teal', '强调橙': 'Alert orange', '灰色': 'Grey',
     '清除格式': 'Clear formatting', '撤销 (⌘Z)': 'Undo (⌘Z)', '重做 (⇧⌘Z)': 'Redo (⇧⌘Z)',
-    '▶ 预览': '▶ Preview', '在新标签页中播放': 'Present in a new tab',
+    '预览': 'Preview', '在新标签页中播放': 'Present in a new tab',
     '导出': 'Export', '导出为文件夹（exports/）': 'Export as folder (exports/)',
     '下载单文件 HTML（媒体内嵌）': 'Download single HTML (media inlined)',
     '切换语言': 'Switch language',

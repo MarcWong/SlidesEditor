@@ -10,6 +10,23 @@
 <link rel="stylesheet" href="editor.css">
 </head>
 <body class="ed">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-bold" viewBox="0 0 24 24"><path d="M7 5h6a3.5 3.5 0 0 1 0 7H7zM7 12h7a3.5 3.5 0 0 1 0 7H7z" stroke-width="2.2"/></symbol>
+  <symbol id="i-italic" viewBox="0 0 24 24"><path d="M10 5h8M6 19h8M14.5 5l-5 14"/></symbol>
+  <symbol id="i-underline" viewBox="0 0 24 24"><path d="M7 4v7a5 5 0 0 0 10 0V4M5 20h14"/></symbol>
+  <symbol id="i-list" viewBox="0 0 24 24"><path d="M10 6h10M10 12h10M10 18h10"/><circle cx="5" cy="6" r="1.2" fill="currentColor"/><circle cx="5" cy="12" r="1.2" fill="currentColor"/><circle cx="5" cy="18" r="1.2" fill="currentColor"/></symbol>
+  <symbol id="i-olist" viewBox="0 0 24 24"><path d="M11 6h9M11 12h9M11 18h9M4 4.5h1.5V9M4 9h3M4 14.2c.3-.7 1-1.2 1.8-1.2.9 0 1.5.6 1.5 1.3 0 1.3-3.3 2.2-3.3 3.7h3.3" stroke-width="1.5"/></symbol>
+  <symbol id="i-outdent" viewBox="0 0 24 24"><path d="M11 6h9M11 12h9M11 18h9M7 9l-3 3 3 3"/></symbol>
+  <symbol id="i-indent" viewBox="0 0 24 24"><path d="M11 6h9M11 12h9M11 18h9M4 9l3 3-3 3"/></symbol>
+  <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 14a4.5 4.5 0 0 0 6.4 0l3.2-3.2a4.5 4.5 0 0 0-6.4-6.4l-1 1M14 10a4.5 4.5 0 0 0-6.4 0l-3.2 3.2a4.5 4.5 0 0 0 6.4 6.4l1-1"/></symbol>
+  <symbol id="i-clear" viewBox="0 0 24 24"><path d="M5 5h11M10.5 5 8 18M15 14l5 5M20 14l-5 5"/></symbol>
+  <symbol id="i-undo" viewBox="0 0 24 24"><path d="M9 14 4 9l5-5M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></symbol>
+  <symbol id="i-redo" viewBox="0 0 24 24"><path d="m15 14 5-5-5-5M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M7 4.8v14.4a1 1 0 0 0 1.5.86l11.6-7.2a1 1 0 0 0 0-1.72L8.5 3.94A1 1 0 0 0 7 4.8Z"/></symbol>
+  <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3Z"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M15 9V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h3"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></symbol>
+</svg>
 
 <header class="topbar">
   <div class="brand"><img src="figures/cai_logo_small_light.svg" alt=""><span>Slides</span></div>
@@ -50,26 +67,26 @@
   </div>
   <div class="sep"></div>
   <div class="tgroup fmt" id="fmt">
-    <button class="tb ic" data-exec="bold" title="加粗 (⌘B)"><b>B</b></button>
-    <button class="tb ic" data-exec="italic" title="斜体 (⌘I)"><i>I</i></button>
-    <button class="tb ic" data-exec="underline" title="下划线 (⌘U)"><u>U</u></button>
-    <button class="tb ic" data-exec="insertUnorderedList" title="项目符号列表">•≡</button>
-    <button class="tb ic" data-exec="insertOrderedList" title="编号列表">1≡</button>
-    <button class="tb ic" data-exec="outdent" title="减少缩进 (⇧Tab)">⇤</button>
-    <button class="tb ic" data-exec="indent" title="增加缩进 (Tab)">⇥</button>
-    <button class="tb ic" data-exec="createLink" title="插入链接">🔗</button>
-    <button class="tb ic" data-exec="removeFormat" title="清除格式">T̸</button>
+    <button class="tb ic" data-exec="bold" title="加粗 (⌘B)"><svg class="icon" aria-hidden="true"><use href="#i-bold"/></svg></button>
+    <button class="tb ic" data-exec="italic" title="斜体 (⌘I)"><svg class="icon" aria-hidden="true"><use href="#i-italic"/></svg></button>
+    <button class="tb ic" data-exec="underline" title="下划线 (⌘U)"><svg class="icon" aria-hidden="true"><use href="#i-underline"/></svg></button>
+    <button class="tb ic" data-exec="insertUnorderedList" title="项目符号列表"><svg class="icon" aria-hidden="true"><use href="#i-list"/></svg></button>
+    <button class="tb ic" data-exec="insertOrderedList" title="编号列表"><svg class="icon" aria-hidden="true"><use href="#i-olist"/></svg></button>
+    <button class="tb ic" data-exec="outdent" title="减少缩进 (⇧Tab)"><svg class="icon" aria-hidden="true"><use href="#i-outdent"/></svg></button>
+    <button class="tb ic" data-exec="indent" title="增加缩进 (Tab)"><svg class="icon" aria-hidden="true"><use href="#i-indent"/></svg></button>
+    <button class="tb ic" data-exec="createLink" title="插入链接"><svg class="icon" aria-hidden="true"><use href="#i-link"/></svg></button>
+    <button class="tb ic" data-exec="removeFormat" title="清除格式"><svg class="icon" aria-hidden="true"><use href="#i-clear"/></svg></button>
   </div>
   <div class="sep"></div>
   <div class="tgroup">
-    <button class="tb ic" id="undoBtn" title="撤销 (⌘Z)">↶</button>
-    <button class="tb ic" id="redoBtn" title="重做 (⇧⌘Z)">↷</button>
+    <button class="tb ic" id="undoBtn" title="撤销 (⌘Z)"><svg class="icon" aria-hidden="true"><use href="#i-undo"/></svg></button>
+    <button class="tb ic" id="redoBtn" title="重做 (⇧⌘Z)"><svg class="icon" aria-hidden="true"><use href="#i-redo"/></svg></button>
   </div>
   <div class="spacer"></div>
   <span id="status" class="status"></span>
   <span id="modeBadge" class="mode-badge" hidden title="未连接服务器：内容保存在此浏览器中。换电脑或清除网站数据前，请导出 ZIP 备份。">浏览器存储</span>
   <div class="menu">
-    <button type="button" class="tb lang" data-menu title="切换语言" id="langBtn" aria-haspopup="menu" aria-expanded="false" commandfor="langMenu" command="toggle-popover"><span id="langLabel"></span></button>
+    <button type="button" class="tb" data-menu title="切换语言" aria-label="切换语言" id="langBtn" aria-haspopup="menu" aria-expanded="false" commandfor="langMenu" command="toggle-popover"><svg class="icon sm" aria-hidden="true"><use href="#i-globe"/></svg><span id="langLabel"></span></button>
     <div class="menu-pop right" id="langMenu" popover>
       <div focusgroup="menu nomemory" aria-labelledby="langBtn">
         <div role="group" aria-label="切换语言">
@@ -79,7 +96,7 @@
       </div>
     </div>
   </div>
-  <button class="tb" id="previewBtn" title="在新标签页中播放">▶ 预览</button>
+  <button class="tb outline" id="previewBtn" title="在新标签页中播放"><svg class="icon solid sm" aria-hidden="true"><use href="#i-play"/></svg><span>预览</span></button>
   <div class="menu">
     <button type="button" class="tb primary" data-menu id="exportBtn" aria-haspopup="menu" aria-expanded="false" commandfor="exportMenu" command="toggle-popover">导出</button>
     <div class="menu-pop right" id="exportMenu" popover>
